@@ -1,0 +1,169 @@
+dimension,group_value,band,case_count,total_cases
+overall,All core years and districts,1: <=1y,52402,103833
+overall,All core years and districts,2: 1-2y,20000,103833
+overall,All core years and districts,3: 2-3y,10259,103833
+overall,All core years and districts,4: >3y,21172,103833
+district,BAGALKOT (02),1: <=1y,1654,3437
+district,BAGALKOT (02),2: 1-2y,527,3437
+district,BAGALKOT (02),3: 2-3y,248,3437
+district,BAGALKOT (02),4: >3y,1008,3437
+district,BALLARI (12),1: <=1y,3660,6191
+district,BALLARI (12),2: 1-2y,1074,6191
+district,BALLARI (12),3: 2-3y,471,6191
+district,BALLARI (12),4: >3y,986,6191
+district,BELAGAVI (01),1: <=1y,1639,3569
+district,BELAGAVI (01),2: 1-2y,1181,3569
+district,BELAGAVI (01),3: 2-3y,527,3569
+district,BELAGAVI (01),4: >3y,222,3569
+district,BENGALURU (20),1: <=1y,15237,28363
+district,BENGALURU (20),2: 1-2y,5885,28363
+district,BENGALURU (20),3: 2-3y,3389,28363
+district,BENGALURU (20),4: >3y,3852,28363
+district,BIDAR (05),1: <=1y,833,1823
+district,BIDAR (05),2: 1-2y,379,1823
+district,BIDAR (05),3: 2-3y,116,1823
+district,BIDAR (05),4: >3y,495,1823
+district,CHIKKABALLAPUR (29),1: <=1y,758,1538
+district,CHIKKABALLAPUR (29),2: 1-2y,337,1538
+district,CHIKKABALLAPUR (29),3: 2-3y,86,1538
+district,CHIKKABALLAPUR (29),4: >3y,357,1538
+district,CHITRADURGA (13),1: <=1y,510,969
+district,CHITRADURGA (13),2: 1-2y,250,969
+district,CHITRADURGA (13),3: 2-3y,84,969
+district,CHITRADURGA (13),4: >3y,125,969
+district,DAKSHINA KANNADA (24),1: <=1y,1241,2682
+district,DAKSHINA KANNADA (24),2: 1-2y,519,2682
+district,DAKSHINA KANNADA (24),3: 2-3y,219,2682
+district,DAKSHINA KANNADA (24),4: >3y,703,2682
+district,DAVANGERE (14),1: <=1y,2404,3928
+district,DAVANGERE (14),2: 1-2y,698,3928
+district,DAVANGERE (14),3: 2-3y,227,3928
+district,DAVANGERE (14),4: >3y,599,3928
+district,DHARWAD (09),1: <=1y,1385,3555
+district,DHARWAD (09),2: 1-2y,703,3555
+district,DHARWAD (09),3: 2-3y,702,3555
+district,DHARWAD (09),4: >3y,765,3555
+district,GADAG (08),1: <=1y,205,585
+district,GADAG (08),2: 1-2y,189,585
+district,GADAG (08),3: 2-3y,47,585
+district,GADAG (08),4: >3y,144,585
+district,HASSAN (23),1: <=1y,6154,13193
+district,HASSAN (23),2: 1-2y,2140,13193
+district,HASSAN (23),3: 2-3y,1238,13193
+district,HASSAN (23),4: >3y,3661,13193
+district,HAVERI (11),1: <=1y,1193,2487
+district,HAVERI (11),2: 1-2y,575,2487
+district,HAVERI (11),3: 2-3y,350,2487
+district,HAVERI (11),4: >3y,369,2487
+district,KODAGU (25),1: <=1y,774,1554
+district,KODAGU (25),2: 1-2y,274,1554
+district,KODAGU (25),3: 2-3y,114,1554
+district,KODAGU (25),4: >3y,392,1554
+district,KOLAR (19),1: <=1y,1377,2499
+district,KOLAR (19),2: 1-2y,390,2499
+district,KOLAR (19),3: 2-3y,143,2499
+district,KOLAR (19),4: >3y,589,2499
+district,KOPPAL (07),1: <=1y,1061,1982
+district,KOPPAL (07),2: 1-2y,379,1982
+district,KOPPAL (07),3: 2-3y,139,1982
+district,KOPPAL (07),4: >3y,403,1982
+district,MANDYA (22),1: <=1y,540,1233
+district,MANDYA (22),2: 1-2y,353,1233
+district,MANDYA (22),3: 2-3y,157,1233
+district,MANDYA (22),4: >3y,183,1233
+district,MYSURU (26),1: <=1y,2484,4736
+district,MYSURU (26),2: 1-2y,720,4736
+district,MYSURU (26),3: 2-3y,455,4736
+district,MYSURU (26),4: >3y,1077,4736
+district,RAICHUR (06),1: <=1y,862,2192
+district,RAICHUR (06),2: 1-2y,435,2192
+district,RAICHUR (06),3: 2-3y,128,2192
+district,RAICHUR (06),4: >3y,767,2192
+district,RAMANAGARAM (28),1: <=1y,816,1764
+district,RAMANAGARAM (28),2: 1-2y,276,1764
+district,RAMANAGARAM (28),3: 2-3y,144,1764
+district,RAMANAGARAM (28),4: >3y,528,1764
+district,SHIVAMOGGA (15),1: <=1y,2016,5691
+district,SHIVAMOGGA (15),2: 1-2y,1105,5691
+district,SHIVAMOGGA (15),3: 2-3y,544,5691
+district,SHIVAMOGGA (15),4: >3y,2026,5691
+district,TUMAKURU (18),1: <=1y,264,826
+district,TUMAKURU (18),2: 1-2y,135,826
+district,TUMAKURU (18),3: 2-3y,73,826
+district,TUMAKURU (18),4: >3y,354,826
+district,UDUPI (16),1: <=1y,4238,6747
+district,UDUPI (16),2: 1-2y,1110,6747
+district,UDUPI (16),3: 2-3y,419,6747
+district,UDUPI (16),4: >3y,980,6747
+district,UTTARA KANNADA (10),1: <=1y,592,1099
+district,UTTARA KANNADA (10),2: 1-2y,189,1099
+district,UTTARA KANNADA (10),3: 2-3y,92,1099
+district,UTTARA KANNADA (10),4: >3y,226,1099
+district,YADGIR. (30),1: <=1y,56,255
+district,YADGIR. (30),2: 1-2y,39,255
+district,YADGIR. (30),3: 2-3y,37,255
+district,YADGIR. (30),4: >3y,123,255
+filing_year,2013,1: <=1y,7550,15572
+filing_year,2013,2: 1-2y,4252,15572
+filing_year,2013,3: 2-3y,1272,15572
+filing_year,2013,4: >3y,2498,15572
+filing_year,2014,1: <=1y,14407,25750
+filing_year,2014,2: 1-2y,3994,25750
+filing_year,2014,3: 2-3y,2568,25750
+filing_year,2014,4: >3y,4781,25750
+filing_year,2015,1: <=1y,12615,25710
+filing_year,2015,2: 1-2y,4814,25710
+filing_year,2015,3: 2-3y,3373,25710
+filing_year,2015,4: >3y,4908,25710
+filing_year,2016,1: <=1y,17830,36801
+filing_year,2016,2: 1-2y,6940,36801
+filing_year,2016,3: 2-3y,3046,36801
+filing_year,2016,4: >3y,8985,36801
+filing_month,01 - January,1: <=1y,4435,8707
+filing_month,01 - January,2: 1-2y,1738,8707
+filing_month,01 - January,3: 2-3y,914,8707
+filing_month,01 - January,4: >3y,1620,8707
+filing_month,02 - February,1: <=1y,4184,7940
+filing_month,02 - February,2: 1-2y,1388,7940
+filing_month,02 - February,3: 2-3y,909,7940
+filing_month,02 - February,4: >3y,1459,7940
+filing_month,03 - March,1: <=1y,4380,8147
+filing_month,03 - March,2: 1-2y,1484,8147
+filing_month,03 - March,3: 2-3y,774,8147
+filing_month,03 - March,4: >3y,1509,8147
+filing_month,04 - April,1: <=1y,3995,7399
+filing_month,04 - April,2: 1-2y,1424,7399
+filing_month,04 - April,3: 2-3y,651,7399
+filing_month,04 - April,4: >3y,1329,7399
+filing_month,05 - May,1: <=1y,3845,7135
+filing_month,05 - May,2: 1-2y,1267,7135
+filing_month,05 - May,3: 2-3y,681,7135
+filing_month,05 - May,4: >3y,1342,7135
+filing_month,06 - June,1: <=1y,4538,8993
+filing_month,06 - June,2: 1-2y,1659,8993
+filing_month,06 - June,3: 2-3y,924,8993
+filing_month,06 - June,4: >3y,1872,8993
+filing_month,07 - July,1: <=1y,4602,9606
+filing_month,07 - July,2: 1-2y,1800,9606
+filing_month,07 - July,3: 2-3y,1042,9606
+filing_month,07 - July,4: >3y,2162,9606
+filing_month,08 - August,1: <=1y,4268,8789
+filing_month,08 - August,2: 1-2y,1747,8789
+filing_month,08 - August,3: 2-3y,889,8789
+filing_month,08 - August,4: >3y,1885,8789
+filing_month,09 - September,1: <=1y,4310,8852
+filing_month,09 - September,2: 1-2y,1756,8852
+filing_month,09 - September,3: 2-3y,841,8852
+filing_month,09 - September,4: >3y,1945,8852
+filing_month,10 - October,1: <=1y,4223,8335
+filing_month,10 - October,2: 1-2y,1577,8335
+filing_month,10 - October,3: 2-3y,805,8335
+filing_month,10 - October,4: >3y,1730,8335
+filing_month,11 - November,1: <=1y,4570,9862
+filing_month,11 - November,2: 1-2y,2212,9862
+filing_month,11 - November,3: 2-3y,925,9862
+filing_month,11 - November,4: >3y,2155,9862
+filing_month,12 - December,1: <=1y,5052,10068
+filing_month,12 - December,2: 1-2y,1948,10068
+filing_month,12 - December,3: 2-3y,904,10068
+filing_month,12 - December,4: >3y,2164,10068

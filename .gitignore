@@ -1,0 +1,6 @@
+data/*
+!data/ni138_karnataka.csv
+!data/README.md
+__pycache__/
+.ipynb_checkpoints/
+*.pyc

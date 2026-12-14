@@ -1,0 +1,13 @@
+model,actual,predicted,count
+random_forest,not_long_delay,not_long_delay,2569
+random_forest,not_long_delay,long_delay,22201
+random_forest,long_delay,not_long_delay,1176
+random_forest,long_delay,long_delay,10855
+majority_prior,not_long_delay,not_long_delay,24770
+majority_prior,not_long_delay,long_delay,0
+majority_prior,long_delay,not_long_delay,12031
+majority_prior,long_delay,long_delay,0
+historical_district_prior,not_long_delay,not_long_delay,23496
+historical_district_prior,not_long_delay,long_delay,1274
+historical_district_prior,long_delay,not_long_delay,10462
+historical_district_prior,long_delay,long_delay,1569

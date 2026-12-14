@@ -1,0 +1,622 @@
+"""Build the ten-slide project presentation from saved aggregate reports."""
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import pandas as pd
+from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
+from pptx.util import Inches, Pt
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+REPORTS_DIR = PROJECT_ROOT / "reports"
+FIGURES_DIR = REPORTS_DIR / "figures"
+PRESENTATION_PATH = REPORTS_DIR / "presentation.pptx"
+
+NAVY = "#17324D"
+BLUE = "#2878B5"
+TEAL = "#2A9D8F"
+GOLD = "#E9A23B"
+RED = "#C94C4C"
+GRAY = "#607080"
+PALE = "#F2F6F8"
+WHITE = "#FFFFFF"
+
+MODEL_NAMES = {
+    "random_forest": "Random Forest",
+    "historical_district_prior": "District prior",
+    "majority_prior": "Majority prior",
+}
+BAND_SHORT_NAMES = ["<= 1 year", "1-2 years", "2-3 years", "> 3 years*"]
+
+
+def save_figures() -> dict[str, Path]:
+    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    paths = {}
+
+    distribution = pd.read_csv(REPORTS_DIR / "app_safe_aggregate_counts.csv")
+    distribution = distribution.loc[distribution["dimension"].eq("overall")]
+    distribution = distribution.set_index("band").reindex(
+        ["1: <=1y", "2: 1-2y", "3: 2-3y", "4: >3y"]
+    )
+    shares = distribution["case_count"] / distribution["total_cases"]
+    figure, axis = plt.subplots(figsize=(8, 4.5))
+    bars = axis.bar(BAND_SHORT_NAMES, shares, color=[BLUE, TEAL, GOLD, RED])
+    axis.set_ylim(0, 0.6)
+    axis.set_ylabel("Share of eligible core cohort")
+    axis.set_title("Observed delay-band distribution, 2013-2016")
+    axis.grid(axis="y", alpha=0.2)
+    for bar, count, share in zip(
+        bars, distribution["case_count"], shares, strict=True
+    ):
+        axis.text(
+            bar.get_x() + bar.get_width() / 2,
+            bar.get_height() + 0.015,
+            f"{count:,}\n{share:.1%}",
+            ha="center",
+            va="bottom",
+            fontsize=9,
+        )
+    figure.tight_layout()
+    paths["distribution"] = FIGURES_DIR / "phase9_distribution.png"
+    figure.savefig(paths["distribution"], dpi=180, bbox_inches="tight")
+    plt.close(figure)
+
+    metrics = pd.read_csv(REPORTS_DIR / "phase5_test_metrics_point_estimates.csv")
+    metrics = metrics.set_index("model").loc[
+        ["random_forest", "historical_district_prior", "majority_prior"]
+    ]
+    panels = [
+        ("macro_f1", "Macro-F1 (higher is better)"),
+        ("mean_absolute_band_distance", "Ordinal error (lower is better)"),
+        ("long_delay_pr_auc", "Long-delay PR-AUC (higher is better)"),
+        ("precision_at_10%", "Precision at top 10% (higher is better)"),
+    ]
+    figure, axes = plt.subplots(2, 2, figsize=(10, 6.3))
+    colors = [BLUE, TEAL, GRAY]
+    for axis, (metric, title) in zip(axes.flat, panels, strict=True):
+        values = metrics[metric].to_numpy(dtype=float)
+        bars = axis.bar(
+            ["Forest", "District\nprior", "Majority\nprior"],
+            values,
+            color=colors,
+        )
+        axis.set_title(title, fontsize=10)
+        axis.grid(axis="y", alpha=0.2)
+        axis.bar_label(bars, fmt="%.3f", padding=2, fontsize=8)
+    figure.suptitle("2016 held-out cohort: model versus simple baselines")
+    figure.tight_layout()
+    paths["metrics"] = FIGURES_DIR / "phase9_test_metrics.png"
+    figure.savefig(paths["metrics"], dpi=180, bbox_inches="tight")
+    plt.close(figure)
+
+    confusion = pd.read_csv(REPORTS_DIR / "phase5_test_band_confusion.csv")
+    confusion = confusion.loc[confusion["model"].eq("random_forest")]
+    confusion = confusion.pivot(
+        index="actual_band", columns="predicted_band", values="count"
+    ).reindex(
+        index=["1: <=1y", "2: 1-2y", "3: 2-3y", "4: >3y"],
+        columns=["1: <=1y", "2: 1-2y", "3: 2-3y", "4: >3y"],
+        fill_value=0,
+    )
+    figure, axis = plt.subplots(figsize=(7, 5.5))
+    image = axis.imshow(confusion.to_numpy(), cmap="Blues")
+    axis.set_xticks(range(4), BAND_SHORT_NAMES, rotation=30, ha="right")
+    axis.set_yticks(range(4), BAND_SHORT_NAMES)
+    axis.set_xlabel("Predicted band")
+    axis.set_ylabel("Observed band")
+    axis.set_title("Random Forest confusion matrix (2016)")
+    for row in range(4):
+        for column in range(4):
+            axis.text(
+                column,
+                row,
+                f"{confusion.iloc[row, column]:,}",
+                ha="center",
+                va="center",
+                color="white" if confusion.iloc[row, column] > confusion.to_numpy().max() / 2 else NAVY,
+                fontsize=9,
+            )
+    figure.colorbar(image, ax=axis, label="Cases")
+    figure.tight_layout()
+    paths["confusion"] = FIGURES_DIR / "phase9_confusion_matrix.png"
+    figure.savefig(paths["confusion"], dpi=180, bbox_inches="tight")
+    plt.close(figure)
+
+    importance = pd.read_csv(REPORTS_DIR / "phase5_permutation_importance.csv")
+    importance = importance.sort_values("mean_macro_f1_drop")
+    figure, axis = plt.subplots(figsize=(7, 4))
+    axis.barh(
+        importance["feature"],
+        importance["mean_macro_f1_drop"],
+        xerr=importance["std_macro_f1_drop"],
+        color=TEAL,
+        alpha=0.9,
+    )
+    axis.axvline(0, color=NAVY, linewidth=0.8)
+    axis.set_xlabel("Change in macro-F1 when feature is permuted")
+    axis.set_title("Permutation importance (2016)")
+    axis.grid(axis="x", alpha=0.2)
+    figure.tight_layout()
+    paths["importance"] = FIGURES_DIR / "phase9_feature_importance.png"
+    figure.savefig(paths["importance"], dpi=180, bbox_inches="tight")
+    plt.close(figure)
+
+    temporal = pd.read_csv(REPORTS_DIR / "phase6_temporal_shift.csv")
+    temporal = temporal.loc[temporal["metric"].eq("long_delay_pr_auc")]
+    figure, axis = plt.subplots(figsize=(7, 4.5))
+    for model, color in zip(
+        ["random_forest", "historical_district_prior", "majority_prior"],
+        [BLUE, TEAL, GRAY],
+        strict=True,
+    ):
+        row = temporal.loc[temporal["model"].eq(model)].iloc[0]
+        axis.plot(
+            ["2015 validation", "2016 test"],
+            [row["2015_validation"], row["2016_test"]],
+            marker="o",
+            linewidth=2,
+            color=color,
+            label=MODEL_NAMES[model],
+        )
+    axis.set_ylim(0.2, 0.55)
+    axis.set_ylabel("Long-delay PR-AUC")
+    axis.set_title("Temporal ranking performance")
+    axis.grid(alpha=0.2)
+    axis.legend(frameon=False)
+    figure.tight_layout()
+    paths["temporal"] = FIGURES_DIR / "phase9_temporal_shift.png"
+    figure.savefig(paths["temporal"], dpi=180, bbox_inches="tight")
+    plt.close(figure)
+
+    return paths
+
+
+def add_text(
+    slide,
+    text: str,
+    *,
+    left: float,
+    top: float,
+    width: float,
+    height: float,
+    size: int = 18,
+    color: str = NAVY,
+    bold: bool = False,
+    align=PP_ALIGN.LEFT,
+) -> None:
+    box = slide.shapes.add_textbox(
+        Inches(left), Inches(top), Inches(width), Inches(height)
+    )
+    frame = box.text_frame
+    frame.clear()
+    frame.word_wrap = True
+    frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+    paragraph = frame.paragraphs[0]
+    paragraph.text = text
+    paragraph.alignment = align
+    paragraph.font.name = "Aptos"
+    paragraph.font.size = Pt(size)
+    paragraph.font.bold = bold
+    paragraph.font.color.rgb = RGBColor.from_string(color.lstrip("#"))
+
+
+def add_bullets(slide, bullets: list[str], *, left=0.75, top=1.55, width=5.5, height=5.1):
+    box = slide.shapes.add_textbox(
+        Inches(left), Inches(top), Inches(width), Inches(height)
+    )
+    frame = box.text_frame
+    frame.clear()
+    frame.word_wrap = True
+    for index, text in enumerate(bullets):
+        paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
+        paragraph.text = f"- {text}"
+        paragraph.level = 0
+        paragraph.font.name = "Aptos"
+        paragraph.font.size = Pt(19)
+        paragraph.font.color.rgb = RGBColor.from_string(NAVY.lstrip("#"))
+        paragraph.space_after = Pt(14)
+
+
+def add_slide(prs: Presentation, title: str, section: str):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    background = slide.background.fill
+    background.solid()
+    background.fore_color.rgb = RGBColor.from_string(WHITE.lstrip("#"))
+    stripe = slide.shapes.add_shape(
+        MSO_SHAPE.RECTANGLE, 0, 0, prs.slide_width, Inches(0.13)
+    )
+    stripe.fill.solid()
+    stripe.fill.fore_color.rgb = RGBColor.from_string(TEAL.lstrip("#"))
+    stripe.line.fill.background()
+    add_text(
+        slide,
+        section.upper(),
+        left=0.65,
+        top=0.32,
+        width=4.5,
+        height=0.28,
+        size=10,
+        color=TEAL,
+        bold=True,
+    )
+    add_text(
+        slide,
+        title,
+        left=0.65,
+        top=0.62,
+        width=12.0,
+        height=0.72,
+        size=27,
+        color=NAVY,
+        bold=True,
+    )
+    add_text(
+        slide,
+        "Karnataka NI Act s.138 delay-band study | Research only",
+        left=0.65,
+        top=7.12,
+        width=10.5,
+        height=0.18,
+        size=9,
+        color=GRAY,
+    )
+    add_text(
+        slide,
+        f"{len(prs.slides):02d}",
+        left=12.05,
+        top=7.08,
+        width=0.55,
+        height=0.25,
+        size=10,
+        color=GRAY,
+        align=PP_ALIGN.RIGHT,
+    )
+    return slide
+
+
+def add_image(slide, path: Path, *, left: float, top: float, width: float):
+    slide.shapes.add_picture(str(path), Inches(left), Inches(top), width=Inches(width))
+
+
+def build_deck(figures: dict[str, Path]) -> None:
+    prs = Presentation()
+    prs.slide_width = Inches(13.333)
+    prs.slide_height = Inches(7.5)
+
+    slide = add_slide(prs, "Can filing-time features predict case-delay bands?", "Project overview")
+    add_text(
+        slide,
+        "A retrospective study of Karnataka district-court NI Act s.138 cases",
+        left=0.85,
+        top=1.75,
+        width=8.6,
+        height=0.75,
+        size=24,
+        color=GRAY,
+    )
+    add_text(
+        slide,
+        "Bottom line: no reliable long-delay ranking advantage over the district-rate baseline.",
+        left=0.85,
+        top=3.0,
+        width=10.8,
+        height=0.8,
+        size=25,
+        color=NAVY,
+        bold=True,
+    )
+    add_text(
+        slide,
+        "Use the dashboard for aggregate research only. Never score or prioritize individual cases.",
+        left=0.85,
+        top=4.25,
+        width=10.5,
+        height=0.65,
+        size=20,
+        color=RED,
+        bold=True,
+    )
+    add_text(
+        slide,
+        "103,833 eligible cases in the 2013-2016 core cohort",
+        left=0.85,
+        top=5.65,
+        width=8.0,
+        height=0.45,
+        size=17,
+        color=TEAL,
+        bold=True,
+    )
+
+    slide = add_slide(prs, "Define the question before choosing a model", "Problem")
+    add_bullets(
+        slide,
+        [
+            "At filing, classify eventual delay into four ordered bands.",
+            "Inputs: district, filing month, and filing year only.",
+            "Compare against simple majority and historical district-rate baselines.",
+            "Intended user: student/researcher exploring historical aggregates.",
+            "Not a verdict model, legal advice tool, or court-work prioritization system.",
+        ],
+        width=6.0,
+    )
+    add_image(slide, figures["distribution"], left=7.0, top=1.7, width=5.55)
+    add_text(
+        slide,
+        "*Band 4 also includes cases treated as pending when no valid decision date is recorded.",
+        left=7.0,
+        top=6.0,
+        width=5.65,
+        height=0.48,
+        size=11,
+        color=GRAY,
+    )
+
+    slide = add_slide(prs, "Data are useful, but the labels need caution", "Dataset")
+    add_bullets(
+        slide,
+        [
+            "DDL public judicial data derived from eCourts; Karnataka NI Act s.138 subset.",
+            "237,027 flagged rows; 123,709 meet the eligibility/date checks.",
+            "103,833 eligible cases in the 2013-2016 core; four classes are imbalanced.",
+            "1,095-day follow-up required; cutoff 29 Feb 2020 is inferred.",
+            "Missing decision dates are assumed pending; the s.138 text match is approximate.",
+            "CC BY-NC-SA 4.0: attribution, non-commercial use, share-alike.",
+        ],
+        width=7.1,
+        height=5.2,
+    )
+    add_text(
+        slide,
+        "Label proportions\n\n50.5%  |  <= 1 year\n19.3%  |  1-2 years\n9.9%    |  2-3 years\n20.4%  |  > 3 years / pending",
+        left=8.1,
+        top=2.0,
+        width=4.2,
+        height=3.0,
+        size=21,
+        color=NAVY,
+        bold=True,
+    )
+
+    slide = add_slide(prs, "Evaluation follows time, not a random row split", "Experimental design")
+    add_bullets(
+        slide,
+        [
+            "Train: 2013-2014 (41,322 cases).",
+            "Tune by expanding quarters in training years: 2013Q4, 2014Q2, 2014Q4.",
+            "Validate: 2015 (25,710); choose threshold here.",
+            "Final test: 2016 (36,801); held out from tuning.",
+            "Separate robustness checks: unseen districts, transfer cohorts, pending-label sensitivity.",
+        ],
+        width=6.1,
+        height=5.0,
+    )
+    add_text(
+        slide,
+        "Leakage controls",
+        left=7.25,
+        top=1.8,
+        width=4.7,
+        height=0.45,
+        size=22,
+        color=TEAL,
+        bold=True,
+    )
+    add_text(
+        slide,
+        "Excluded: case ID, decision date, delay duration, band-derived fields, court number, judge, and unverified case-type timing.",
+        left=7.25,
+        top=2.5,
+        width=4.8,
+        height=2.1,
+        size=19,
+        color=NAVY,
+    )
+
+    slide = add_slide(prs, "The selected model won on one objective, not every metric", "Models and tuning")
+    add_bullets(
+        slide,
+        [
+            "Compared logistic regression, Random Forest, HistGradientBoosting, and cumulative ordinal logistic.",
+            "Baselines: majority class and historical district rates.",
+            "28 tuned configurations across three expanding time folds.",
+            "Selected by CV macro-F1: Random Forest, 0.262 (best ordinal MAE was HGB: 0.906).",
+            "Selected RF: 100 trees, depth 12, leaf size 8, balanced_subsample, sqrt features.",
+            "2015 threshold selected for the secondary long-delay view: 0.42052.",
+        ],
+        width=8.2,
+        height=5.4,
+    )
+    add_text(
+        slide,
+        "The selection criterion matters: macro-F1 was the locked primary CV objective; ordinal error and ranking were still checked.",
+        left=9.0,
+        top=2.25,
+        width=3.35,
+        height=2.2,
+        size=17,
+        color=GRAY,
+    )
+
+    slide = add_slide(prs, "On 2016, the district prior ranked long delays better", "Held-out results")
+    add_image(slide, figures["metrics"], left=1.0, top=1.45, width=8.2)
+    add_text(
+        slide,
+        "Random Forest\nMacro-F1  0.223\nOrdinal error  1.342\nLong-delay PR-AUC  0.319\nPrecision@10%  0.344",
+        left=9.55,
+        top=2.05,
+        width=3.1,
+        height=3.0,
+        size=17,
+        color=NAVY,
+        bold=True,
+    )
+    add_text(
+        slide,
+        "District prior: PR-AUC 0.369; Precision@10% 0.537; ordinal error 1.057. Bootstrap intervals are broad and overlap.",
+        left=1.0,
+        top=6.0,
+        width=11.4,
+        height=0.5,
+        size=16,
+        color=RED,
+        bold=True,
+    )
+
+    slide = add_slide(prs, "Errors and calibration limit interpretation", "Error analysis")
+    add_image(slide, figures["confusion"], left=0.75, top=1.55, width=5.65)
+    add_image(slide, figures["importance"], left=6.8, top=1.8, width=5.55)
+    add_text(
+        slide,
+        "Band 2 recall: 4.2%  |  Band 3 precision: 6.3%  |  Band 4 recall: 22.7%",
+        left=0.95,
+        top=6.2,
+        width=11.4,
+        height=0.4,
+        size=17,
+        color=RED,
+        bold=True,
+    )
+    add_text(
+        slide,
+        "District code dominates permutation importance; filing year contributes ~0 and filing month is near zero. Calibration gaps are large for bands 1 and 3.",
+        left=0.95,
+        top=6.62,
+        width=11.4,
+        height=0.32,
+        size=12,
+        color=GRAY,
+    )
+
+    slide = add_slide(prs, "Robustness checks do not change the recommendation", "Robustness")
+    add_image(slide, figures["temporal"], left=0.75, top=1.6, width=6.5)
+    add_bullets(
+        slide,
+        [
+            "2015 to 2016 RF macro-F1: 0.254 to 0.223.",
+            "Held-out districts: RF ordinal error 1.552 vs prior 1.013.",
+            "s.302 and s.498A transfer results are mixed; s.498A remains aggregate-only.",
+            "Removing missing decision dates: district prior beats RF on macro-F1, ordinal error, and PR-AUC.",
+        ],
+        left=7.35,
+        top=1.65,
+        width=5.1,
+        height=4.9,
+    )
+
+    slide = add_slide(prs, "Recommendation: aggregate research only", "Ethics and use")
+    add_text(
+        slide,
+        "DO",
+        left=1.1,
+        top=1.8,
+        width=4.7,
+        height=0.55,
+        size=27,
+        color=TEAL,
+        bold=True,
+    )
+    add_bullets(
+        slide,
+        [
+            "Use historical aggregate charts for classroom exploration.",
+            "Show support thresholds and limitations.",
+            "Re-evaluate only on a later cohort with complete follow-up.",
+        ],
+        left=1.1,
+        top=2.4,
+        width=4.9,
+        height=3.6,
+    )
+    add_text(
+        slide,
+        "DO NOT",
+        left=7.0,
+        top=1.8,
+        width=4.7,
+        height=0.55,
+        size=27,
+        color=RED,
+        bold=True,
+    )
+    add_bullets(
+        slide,
+        [
+            "Score or rank individual cases.",
+            "Use for triage, resource allocation, or legal advice.",
+            "Present model scores as calibrated certainty.",
+        ],
+        left=7.0,
+        top=2.4,
+        width=4.9,
+        height=3.6,
+    )
+
+    slide = add_slide(prs, "Live demo: show the evidence, not a case score", "Presentation walkthrough")
+    screenshot = REPORTS_DIR / "screenshots" / "dashboard_chart.png"
+    if screenshot.is_file():
+        add_image(slide, screenshot, left=0.75, top=1.55, width=6.8)
+        add_bullets(
+            slide,
+            [
+                "Choose an aggregate view.",
+                "Explain the support thresholds.",
+                "Open model evidence and robustness results.",
+                "Optional: show synthetic historical demo scores beside the district prior.",
+                "Repeat: not an individual case prediction.",
+            ],
+            left=7.8,
+            top=1.55,
+            width=4.7,
+            height=3.5,
+        )
+        add_text(
+            slide,
+            "DDL judicial data, derived from eCourts; CC BY-NC-SA 4.0.\nAsh et al. (2025), doi:10.1162/rest_a_01569.",
+            left=7.8,
+            top=5.45,
+            width=4.7,
+            height=0.9,
+            size=12,
+            color=GRAY,
+        )
+    else:
+        add_bullets(
+            slide,
+            [
+                "1. Choose overall, district, filing year, or filing month.",
+                "2. Explain the 100-case and 30-per-nonzero-band suppression rule.",
+                "3. Open the metrics, confusion, calibration, and robustness sections.",
+                "4. If shown, use the synthetic historical demo and compare with its district prior.",
+                "5. Repeat: the demo is not an individual case prediction.",
+            ],
+            left=0.9,
+            top=1.65,
+            width=7.1,
+            height=4.7,
+        )
+        add_text(
+            slide,
+            "Data source: Development Data Lab judicial data, derived from eCourts. CC BY-NC-SA 4.0.\n\nAsh et al. (2025), Review of Economics and Statistics, doi:10.1162/rest_a_01569.",
+            left=8.4,
+            top=2.1,
+            width=4.0,
+            height=2.5,
+            size=15,
+            color=GRAY,
+        )
+
+    PRESENTATION_PATH.parent.mkdir(parents=True, exist_ok=True)
+    prs.save(PRESENTATION_PATH)
+    reopened = Presentation(PRESENTATION_PATH)
+    if len(reopened.slides) != 10:
+        raise RuntimeError(f"Expected 10 slides, saved {len(reopened.slides)}")
+    print(f"Saved {PRESENTATION_PATH} with {len(reopened.slides)} slides")
+    for name, path in figures.items():
+        print(f"Saved {path}")
+
+
+if __name__ == "__main__":
+    build_deck(save_figures())

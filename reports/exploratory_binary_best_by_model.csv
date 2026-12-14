@@ -1,0 +1,4 @@
+model,configurations_evaluated,best_cv_average_precision,cv_precision_at_10pct_at_best_ap,cv_recall_at_10pct_at_best_ap,best_params,search_seconds
+binary_random_forest,4,0.3712801532696779,0.44688440963496784,0.1681590968010811,"{'classifier__class_weight': None, 'classifier__max_depth': 12}",8.40446570000131
+binary_logistic,6,0.3693506781314854,0.457683396635533,0.1718184134218638,"{'classifier__C': 10.0, 'classifier__class_weight': None}",3.0219367999998212
+binary_hist_gradient_boosting,8,0.3524048664236949,0.37309938738466236,0.14351399774655257,"{'classifier__class_weight': None, 'classifier__l2_regularization': 1.0, 'classifier__learning_rate': 0.05}",13.783763700001145
