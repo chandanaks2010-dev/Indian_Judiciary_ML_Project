@@ -1,0 +1,13 @@
+cohort,model,band_scheme,accuracy,macro_f1
+secondary_2016_previously_viewed,prediction_model,3-band,0.4934648514986006,0.36540336363364806
+secondary_2016_previously_viewed,prediction_model,binary,0.5925110730686666,0.5807058698805112
+secondary_2016_previously_viewed,historical_district_prior,3-band,0.48615526751990434,0.2387331241092
+secondary_2016_previously_viewed,historical_district_prior,binary,0.4791174152876281,0.47190754193000667
+secondary_2016_previously_viewed,majority_prior,3-band,0.48449770386674273,0.2175809827143319
+secondary_2016_previously_viewed,majority_prior,binary,0.48449770386674273,0.32637147407149786
+lockbox_2017_q1,prediction_model,3-band,0.506353147363809,0.347978297521424
+lockbox_2017_q1,prediction_model,binary,0.5630203008616913,0.5380133755008596
+lockbox_2017_q1,historical_district_prior,3-band,0.5222725281145028,0.25534071559228927
+lockbox_2017_q1,historical_district_prior,binary,0.5105885789396816,0.5066988563856291
+lockbox_2017_q1,majority_prior,3-band,0.534102526654009,0.2321020563594821
+lockbox_2017_q1,majority_prior,binary,0.534102526654009,0.34815308453922317

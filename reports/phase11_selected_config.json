@@ -1,0 +1,29 @@
+{
+  "family": "lightgbm",
+  "feature_set": "full_track_record",
+  "model_params": {
+    "learning_rate": 0.1,
+    "min_child_samples": 50,
+    "num_leaves": 31,
+    "reg_lambda": 0.0
+  },
+  "decoding": "most_likely",
+  "selection_rule": "highest mean CV exact accuracy subject to ordinal MAE no worse than the district prior; ties within 0.002 broken by macro-F1",
+  "selection_years": [
+    2013,
+    2014,
+    2015
+  ],
+  "validation_quarters": [
+    "2014Q2",
+    "2014Q4",
+    "2015Q2",
+    "2015Q4"
+  ],
+  "mean_cv_accuracy": 0.5513924745100658,
+  "mean_cv_macro_f1": 0.33754040116529294,
+  "mean_cv_ordinal_mae": 0.8578186994451739,
+  "district_prior_cv_ordinal_mae": 0.9792230435157576,
+  "mean_cv_rmse_bands": 1.3991940513423686,
+  "config_runtime_seconds": 7.906905099996948
+}

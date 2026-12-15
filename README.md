@@ -94,8 +94,11 @@ screened aggregate counts and train the prediction model:
 python scripts\prepare_phase7_artifacts.py
 ```
 
-Run notebook 08 once to freeze the Phase 11 selection and score its guarded
-lockbox cell. Then fit the app artifact from that frozen configuration:
+Notebook 08 has already completed its one-time 2017 lockbox scoring. Do not
+rerun its held-out cell or run the notebook top-to-bottom again; that would
+score the reserved cohort a second time. The saved Phase 11 tables are the
+record of that evaluation. To rebuild only the app artifact from the frozen
+selection:
 
 ```powershell
 python scripts\train_prediction_model.py
@@ -111,25 +114,31 @@ unavailable. Groups with fewer than 100 cases or any non-zero band cell below
 
 ## Delay-band prediction
 
-`scripts/train_prediction_model.py` trains a HistGradientBoosting model
-(`src/delay_band/prediction.py`) on filing-time inputs:
+The current app model is refit by `scripts/train_prediction_model.py` from the
+frozen Phase 11 selection. It uses LightGBM on eligible 2013–2016 rows and the
+filing-time inputs in `src/delay_band/prediction.py`:
 
 - district, court (district + court number), and court designation;
 - filing month and year;
-- s.138 filings in the same district and court in the 12 full calendar months
-  before the filing month (workload; uses no outcomes).
+- district and court filings and valid decisions in the previous 12 full
+  calendar months, pending caseload, and a smoothed 1-year disposal rate
+  calculated from fully observable earlier filing cohorts.
 
 Case type is excluded because s.138 complaints are often re-registered (for
 example P.C.R. to C.C.) after cognizance, which would leak post-filing
 information. The model reports the **median band** (the earliest band with at
 least 50% cumulative probability), the most likely band, the probability of a
-delay over two years, and an 80% band range. Feature set and hyperparameters
-were chosen with 2013–2014 expanding-quarter CV only, using lowest CV ordinal
-MAE. The search covered `learning_rate`, `max_leaf_nodes`,
-`min_samples_leaf` and `l2_regularization`: 24 configurations, 72 fits, 253 s.
-It selected 0.1 / 31 / 100 / 0. A 2013–2014 fit was then scored once on 2015
-and 2016. The saved app model is refit on all eligible 2013–2016 filings. See
-[07_prediction_model.ipynb](notebooks/07_prediction_model.ipynb).
+delay over two years, and an 80% band range. The selected most-likely decoder
+is the headline; the other decoder is also shown. Features for each filing
+exclude the filing month and every later month. The app-training script uses
+full history to build monthly activity but does not fit, tune, evaluate, or
+score on 2017 Q1 labels. User-facing probabilities and accuracy-style metrics
+are shown as percentages; saved evaluation files retain their decimal values.
+
+The earlier HistGradientBoosting app model and its 2013–2014 selection are
+retained as Phase 10 evidence in
+[07_prediction_model.ipynb](notebooks/07_prediction_model.ipynb) and report
+Section 10; they are not the current app model.
 
 ## Phase 11 accuracy improvements
 
@@ -144,15 +153,46 @@ Selection is fixed to expanding-quarter CV within 2013–2015. The chosen model
 must have mean ordinal MAE no worse than the district prior; near-ties in exact
 accuracy (within 0.002) are broken by macro-F1. 2016 is secondary and has
 already been viewed. The 6,847 eligible January–March 2017 filings are reserved
-as the untouched lockbox and must be scored only after selection is saved.
+as the lockbox and was scored once after selection was frozen. The results are
+recorded below; the cohort must not be rescored.
 Band 3 is only 1.9% of that cohort, versus 9.9% in the core; band 4 is 28.3%,
 versus 20.4%. The cohort is seasonal and its follow-up ends at the inferred
 29 February 2020 cutoff.
 
 The Phase 11 notebook and result tables are in
 [`notebooks/08_accuracy_improvements.ipynb`](notebooks/08_accuracy_improvements.ipynb)
-and `reports/phase11_*.csv`. The lockbox result is reported as observed, even
-if it is below the project's target.
+and `reports/phase11_*.csv`. The frozen LightGBM candidate uses
+`learning_rate=0.1`, `num_leaves=31`, `min_child_samples=50`,
+`reg_lambda=0.0`, full track-record features, and most-likely decoding. It was selected using 2013–2015
+CV only: mean exact accuracy was 0.551, with ordinal MAE 0.858 versus 0.979
+for the district prior. The search compared 40 parameter configurations
+(596 seconds of logged configuration runtime).
+
+On the one-time 2017 Q1 lockbox, the model's exact accuracy was 0.523, below
+the district prior (0.536) and majority prior (0.534). Its ordinal MAE
+(1.095) and RMSE (1.706) were also worse than both priors. Macro-F1 (0.270),
+long-delay PR-AUC (0.356), and precision@10% (0.428) were higher than the
+district prior, but these gains do not change the primary exact-accuracy and
+ordinal-error result. The 95% district-cluster bootstrap interval for model
+accuracy was 0.451–0.577. The model exceeded 50% accuracy, but did not beat
+the simple priors on that metric. 2016 remains a secondary, previously viewed
+evaluation, not a fresh test.
+
+| Cohort / view | Model | Accuracy | Macro-F1 | Ordinal MAE | RMSE |
+|---|---|---:|---:|---:|---:|
+| 2016 secondary, 4 bands | Phase 11 LightGBM | 0.493 | 0.269 | 1.021 | 1.568 |
+| 2016 secondary, 4 bands | District prior | 0.487 | 0.170 | 1.078 | 1.641 |
+| 2017 Q1 lockbox, 4 bands | Phase 11 LightGBM | 0.523 | 0.270 | 1.095 | 1.706 |
+| 2017 Q1 lockbox, 4 bands | District prior | 0.536 | 0.178 | 1.048 | 1.667 |
+| 2017 Q1 lockbox, 4 bands | Majority prior | 0.534 | 0.174 | 1.052 | 1.671 |
+| 2017 Q1 lockbox, 3 bands | Phase 11 LightGBM | 0.506 | 0.348 | — | — |
+| 2017 Q1 lockbox, 2 bands | Phase 11 LightGBM | 0.563 | 0.538 | — | — |
+
+The 3-band and binary figures are secondary views derived from the same
+four-band probabilities; they do not replace the four-band result. The
+following Phase 10 results are retained as historical evidence.
+
+### Phase 10 follow-up results (historical)
 
 | Cohort | Model | Accuracy | Within one band | Macro-F1 | Ordinal error ↓ | Long-delay PR-AUC | Precision@10% |
 |---|---|---:|---:|---:|---:|---:|---:|

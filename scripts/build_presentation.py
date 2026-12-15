@@ -1,4 +1,4 @@
-"""Build the twelve-slide project presentation from saved aggregate reports."""
+"""Build the project presentation from saved aggregate reports."""
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -168,6 +168,36 @@ def save_figures() -> dict[str, Path]:
     figure.tight_layout()
     paths["temporal"] = FIGURES_DIR / "phase9_temporal_shift.png"
     figure.savefig(paths["temporal"], dpi=180, bbox_inches="tight")
+    plt.close(figure)
+
+    phase11 = pd.read_csv(REPORTS_DIR / "phase11_held_out_metrics.csv")
+    lockbox = phase11.loc[phase11["cohort"].eq("lockbox_2017_q1")].set_index("model")
+    lockbox = lockbox.loc[
+        ["prediction_model", "historical_district_prior", "majority_prior"]
+    ]
+    labels = ["LightGBM", "District\nprior", "Majority\nprior"]
+    colors = [BLUE, TEAL, GRAY]
+    figure, axes = plt.subplots(1, 2, figsize=(9.5, 4))
+    for axis, column, title, ylabel, ylim in [
+        (axes[0], "accuracy", "Exact accuracy", "Accuracy", (0, 0.65)),
+        (
+            axes[1],
+            "mean_absolute_band_distance",
+            "Ordinal MAE (lower is better)",
+            "Mean absolute band distance",
+            (0, 1.3),
+        ),
+    ]:
+        bars = axis.bar(labels, lockbox[column], color=colors)
+        axis.set_title(title, fontsize=11)
+        axis.set_ylabel(ylabel, fontsize=9)
+        axis.set_ylim(*ylim)
+        axis.grid(axis="y", alpha=0.2)
+        axis.bar_label(bars, fmt="%.3f", padding=2, fontsize=9)
+    figure.suptitle("2017 Q1 lockbox (n=6,847): four-band results")
+    figure.tight_layout()
+    paths["phase11_lockbox"] = FIGURES_DIR / "phase11_lockbox_results.png"
+    figure.savefig(paths["phase11_lockbox"], dpi=180, bbox_inches="tight")
     plt.close(figure)
 
     return paths
@@ -538,6 +568,29 @@ def build_deck(figures: dict[str, Path]) -> None:
         height=2.2,
     )
 
+    slide = add_slide(
+        prs,
+        "2017 lockbox: over 50%, but below simple priors",
+        "Phase 11 primary test",
+    )
+    add_image(slide, figures["phase11_lockbox"], left=0.65, top=1.65, width=6.9)
+    add_bullets(
+        slide,
+        [
+            "Frozen by 2013-2015 CV: LightGBM, full track-record features, most-likely decoding.",
+            "CV accuracy 0.551; ordinal MAE 0.858 vs 0.979 for the district prior.",
+            "2017 Q1 exact accuracy: 0.523 vs 0.536 district and 0.534 majority.",
+            "Lockbox ordinal MAE: 1.095 vs 1.048 district and 1.052 majority.",
+            "Macro-F1 was higher than the district prior (0.270 vs 0.178); this does not change the primary result.",
+            "95% district-cluster bootstrap interval for model accuracy: 0.451-0.577; intervals overlap.",
+            "Scored once. Three-band and binary views are secondary, not replacements for the four-band target.",
+        ],
+        left=7.65,
+        top=1.55,
+        width=5.0,
+        height=5.4,
+    )
+
     slide = add_slide(prs, "Recommendation: indicative estimates, never decisions", "Ethics and use")
     add_text(
         slide,
@@ -643,8 +696,8 @@ def build_deck(figures: dict[str, Path]) -> None:
     PRESENTATION_PATH.parent.mkdir(parents=True, exist_ok=True)
     prs.save(PRESENTATION_PATH)
     reopened = Presentation(PRESENTATION_PATH)
-    if len(reopened.slides) != 12:
-        raise RuntimeError(f"Expected 12 slides, saved {len(reopened.slides)}")
+    if len(reopened.slides) != 13:
+        raise RuntimeError(f"Expected 13 slides, saved {len(reopened.slides)}")
     print(f"Saved {PRESENTATION_PATH} with {len(reopened.slides)} slides")
     for name, path in figures.items():
         print(f"Saved {path}")

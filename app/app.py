@@ -6,6 +6,7 @@ import joblib
 import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
+from matplotlib.ticker import PercentFormatter
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
@@ -29,6 +30,27 @@ MODEL_NAMES = {
     "historical_district_prior": "Historical district prior",
     "majority_prior": "Majority prior",
 }
+PERCENT_METRICS = {
+    "accuracy",
+    "within_one_band",
+    "macro_f1",
+    "long_delay_pr_auc",
+    "precision_at_10pct",
+    "threshold_precision",
+    "threshold_recall",
+}
+
+
+def format_percentage_columns(
+    frame: pd.DataFrame, columns: list[str] | pd.Index
+) -> pd.DataFrame:
+    display = frame.copy()
+    for column in columns:
+        if column in display:
+            display[column] = display[column].map(
+                lambda value: f"{value:.1%}" if pd.notna(value) else "—"
+            )
+    return display
 METRIC_NAMES = {
     "macro_f1": "Macro F1 (higher is better)",
     "mean_absolute_band_distance": "Ordinal error (lower is better)",
@@ -78,7 +100,10 @@ def show_test_metrics() -> None:
     metrics = metrics.loc[metrics["metric"].isin(METRIC_NAMES)]
     metrics["display_value"] = metrics.apply(
         lambda row: (
-            f'{row["estimate"]:.3f} '
+            f'{row["estimate"]:.1%} '
+            f'[{row["ci_2_5"]:.1%}, {row["ci_97_5"]:.1%}]'
+            if row["metric"] in PERCENT_METRICS
+            else f'{row["estimate"]:.3f} '
             f'[{row["ci_2_5"]:.3f}, {row["ci_97_5"]:.3f}]'
         ),
         axis=1,
@@ -199,7 +224,7 @@ def show_prediction_metrics() -> None:
     if {"prediction_model", "historical_district_prior"}.issubset(test.index):
         model, prior = test.loc["prediction_model"], test.loc["historical_district_prior"]
         cohort_description = (
-            "previously unused January–March 2017 lockbox"
+            "January–March 2017 lockbox (scored once)"
             if cohort == "lockbox_2017_q1"
             else "previously viewed held-out 2016 filings"
         )
@@ -208,8 +233,8 @@ def show_prediction_metrics() -> None:
             f"the predicted band was exactly right {model['accuracy']:.0%} of the time "
             f"and within one band {model['within_one_band']:.0%} of the time "
             f"(district average: {prior['accuracy']:.0%} and {prior['within_one_band']:.0%}). "
-            f"Long-delay PR-AUC was {model['long_delay_pr_auc']:.3f} vs "
-            f"{prior['long_delay_pr_auc']:.3f} for the district average."
+            f"Long-delay PR-AUC was {model['long_delay_pr_auc']:.1%} vs "
+            f"{prior['long_delay_pr_auc']:.1%} for the district average."
         )
 
 
@@ -321,26 +346,28 @@ def show_prediction(metadata: dict) -> None:
                 "Override district 1-year disposal rate",
                 key=f"override_district_rate_{district_code}_{filing_date}",
             )
-            district_rate = st.number_input(
-                "District 1-year disposal rate",
+            district_rate_pct = st.number_input(
+                "District 1-year disposal rate (%)",
                 min_value=0.0,
-                max_value=1.0,
-                value=float(workload["district_1y_disposal_rate"]),
-                step=0.01,
-                key=f"district_rate_{district_code}_{filing_date}",
+                max_value=100.0,
+                value=float(workload["district_1y_disposal_rate"]) * 100,
+                step=1.0,
+                key=f"district_rate_pct_{district_code}_{filing_date}",
             )
-            override_court_rate = st.checkbox(
+            court_rate_override = st.checkbox(
                 "Override court 1-year disposal rate",
                 key=f"override_court_rate_{district_code}_{court['court_no']}_{filing_date}",
             )
-            court_rate = st.number_input(
-                "Court 1-year disposal rate",
+            court_rate_pct = st.number_input(
+                "Court 1-year disposal rate (%)",
                 min_value=0.0,
-                max_value=1.0,
-                value=float(workload["court_1y_disposal_rate"]),
-                step=0.01,
-                key=f"court_rate_{district_code}_{court['court_no']}_{filing_date}",
+                max_value=100.0,
+                value=float(workload["court_1y_disposal_rate"]) * 100,
+                step=1.0,
+                key=f"court_rate_pct_{district_code}_{court['court_no']}_{filing_date}",
             )
+            district_rate = district_rate_pct / 100
+            court_rate = court_rate_pct / 100
         if not workload["from_history"]:
             st.caption(
                 "Court activity defaults come from the latest available reference month "
@@ -364,7 +391,7 @@ def show_prediction(metadata: dict) -> None:
         district_pending_at_filing=district_pending if override_district_pending else None,
         court_pending_at_filing=court_pending if override_court_pending else None,
         district_1y_disposal_rate=district_rate if override_district_rate else None,
-        court_1y_disposal_rate=court_rate if override_court_rate else None,
+        court_1y_disposal_rate=court_rate if court_rate_override else None,
         decoding=metadata.get("selected_decoding", "median"),
     )
     probabilities = result["probabilities"]
@@ -400,20 +427,48 @@ def show_prediction(metadata: dict) -> None:
             ]
             if not selected.empty:
                 display.loc[0, "Held-out accuracy"] = selected["accuracy"].iloc[0]
+        display = format_percentage_columns(
+            display, list(display.select_dtypes(include="number").columns)
+        )
         st.dataframe(display, hide_index=True, width="stretch")
     prior_values = metadata["district_priors"].get(district_code, metadata["global_prior"])
-    st.bar_chart(
-        pd.DataFrame(
-            {
-                "Model probability": probabilities,
-                "District average (2013–16)": pd.Series(prior_values).reindex(
-                    BAND_LABELS, fill_value=0
-                ),
-            }
-        ),
-        stack=False,
-        y_label="Probability",
+    model_probability = pd.Series(probabilities, index=BAND_LABELS, dtype=float)
+    district_probability = pd.Series(prior_values, dtype=float).reindex(
+        BAND_LABELS, fill_value=0
     )
+    figure, axis = plt.subplots(figsize=(8, 3.8))
+    positions = list(range(len(BAND_LABELS)))
+    bar_width = 0.36
+    model_bars = axis.bar(
+        [position - bar_width / 2 for position in positions],
+        model_probability.to_numpy(),
+        bar_width,
+        label="Model probability",
+        color="#2878B5",
+    )
+    district_bars = axis.bar(
+        [position + bar_width / 2 for position in positions],
+        district_probability.to_numpy(),
+        bar_width,
+        label="District average (2013–16)",
+        color="#2A9D8F",
+    )
+    for bars in (model_bars, district_bars):
+        axis.bar_label(
+            bars,
+            labels=[f"{value:.1%}" for value in bars.datavalues],
+            padding=2,
+            fontsize=8,
+        )
+    axis.set_xticks(positions, BAND_LABELS)
+    axis.set_ylim(0, 1)
+    axis.set_ylabel("Probability")
+    axis.yaxis.set_major_formatter(PercentFormatter(xmax=1))
+    axis.legend(frameon=False)
+    axis.grid(axis="y", alpha=0.2)
+    figure.tight_layout()
+    st.pyplot(figure, width="stretch")
+    plt.close(figure)
     show_prediction_metrics()
     if pd.Timestamp(filing_date).year not in metadata["training_years"]:
         st.warning(
@@ -496,7 +551,19 @@ def main() -> None:
     ].set_index("band").reindex(BAND_LABELS)
     selected["case_count"] = selected["case_count"].fillna(0).astype(int)
     selected["share"] = selected["case_count"] / selected["total_cases"].iloc[0]
-    st.bar_chart(selected[["share"]])
+    figure, axis = plt.subplots(figsize=(8, 3.8))
+    axis.bar(
+        selected.index.astype(str),
+        selected["share"],
+        color=["#2878B5", "#2A9D8F", "#E9A23B", "#C94C4C"],
+    )
+    axis.set_ylim(0, max(0.6, float(selected["share"].max()) * 1.1))
+    axis.set_ylabel("Share of cases")
+    axis.set_title("Observed delay-band distribution")
+    axis.grid(axis="y", alpha=0.2)
+    figure.tight_layout()
+    st.pyplot(figure, width="stretch")
+    plt.close(figure)
     total_cases = int(selected["total_cases"].iloc[0])
     st.caption(
         f"Displayed group support: {total_cases:,}. Groups are omitted unless "
@@ -510,18 +577,36 @@ def main() -> None:
     )
 
     st.header("Evaluation evidence")
-    st.markdown("**Prediction model** (district, court, designation, filing date, workload)")
+    st.markdown(
+        "**Prediction model** (district, court, designation, filing date, and court track record)"
+    )
     prediction_metrics = load_csv(str(PHASE11_HELD_OUT_PATH))
+    displayed_metrics = prediction_metrics.loc[
+        ~prediction_metrics["cohort"].str.startswith("cv_fold")
+    ].copy()
+    displayed_metrics = format_percentage_columns(
+        displayed_metrics,
+        [
+            "accuracy",
+            "within_one_band",
+            "macro_f1",
+            "long_delay_pr_auc",
+            "precision_at_10pct",
+            "accuracy_ci_2_5",
+            "accuracy_ci_97_5",
+        ],
+    )
     st.dataframe(
-        prediction_metrics.loc[~prediction_metrics["cohort"].str.startswith("cv_fold")].round(3),
+        displayed_metrics.round(3),
         hide_index=True,
         width="stretch",
     )
     st.caption(
         "Model and decoding were selected using only expanding-quarter CV within "
         "2013–2015. The 2016 result is secondary and previously viewed; the January–"
-        "March 2017 lockbox is the primary untouched result. The app model is refit "
-        "on eligible 2013–2016 filings after selection."
+        "March 2017 lockbox is the primary one-time result, scored after selection "
+        "was frozen. The app model is refit on eligible 2013–2016 filings after "
+        "selection."
     )
     st.markdown("**Original study** (district, filing month and year only)")
     show_test_metrics()

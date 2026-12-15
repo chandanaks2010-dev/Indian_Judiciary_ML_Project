@@ -177,11 +177,12 @@ Detailed, pre-specified plan: [Phase11_Accuracy_Improvement_Plan.md](Phase11_Acc
 
 - [x] Add monthly activity, month-strict court/district track-record features, both decoding methods, 2013-2015 fold support, and the alternative model-family interfaces with focused leakage and model tests.
 - [x] Update the prediction form for selectable decoding, track-record defaults/overrides, and merged probability views.
-- [ ] Run notebook 08 selection CV and freeze the selected configuration before scoring the lockbox.
-- [ ] Score 2016 and the untouched January-March 2017 lockbox once; record metrics and uncertainty without further tuning.
-- [ ] Complete Phase 11 report, README, checklist, presentation, screenshots, and app artifact regeneration from saved results.
+- [x] Run notebook 08 selection CV and freeze the selected configuration before scoring the lockbox.
+- [x] Score 2016 and the untouched January-March 2017 lockbox once; record metrics and uncertainty without further tuning.
+- [x] Complete Phase 11 report, README, checklist, presentation, screenshots, and app artifact regeneration from saved results.
+- [ ] Complete the planned per-band/error-analysis/robustness diagnostics; these outputs were not persisted during one-time scoring and the lockbox must not be rescored.
 
-**Current status:** implementation is underway. The 2017 lockbox has not been scored. Phase 10 results and report Section 10 remain unchanged.
+**Current status:** the 2017 lockbox was scored once after CV selection was frozen. The selected model exceeded 50% exact accuracy but trailed both simple priors on exact accuracy and ordinal error; the report records this without further tuning. Documentation, app artifacts, screenshots, and the 13-slide presentation have been regenerated. The additional Phase 11 diagnostic suite remains incomplete as recorded in the detailed plan. Phase 10 results and report Section 10 remain unchanged.
 
 ## Risks and fallbacks
 

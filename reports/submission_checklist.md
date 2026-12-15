@@ -20,9 +20,9 @@ artifact or executed evidence exists; it is not a prediction of marks.
 |---|---:|---|---|
 | Problem formulation, intended user, dataset understanding | 10 | [Technical report](technical_report.md) §1–2 and §10, [feasibility analysis](../docs/Case_Delay_Prediction_Feasibility.md), [data documentation](../data/README.md), notebook 07 introduction | Complete |
 | Data preparation, EDA, leakage-safe design | 15 | Notebooks 01, 02 and 07 §1, including the workload leakage check and case-type exclusion evidence; `src/delay_band/labels.py`; split and workload tests | Complete |
-| Baseline and comparative model development | 20 | Notebook 03: majority and district priors, logistic regression, Random Forest, HistGradientBoosting, ordinal logistic. Notebooks 07–08: feature-set ablation, HistGradientBoosting, LightGBM, and cumulative ordinal HGB | Phase 11 in progress |
-| Tuning and validation strategy | 15 | Notebook 04 (28 configurations, 84 fits), notebook 07 §3–4, and notebook 08 (four 2013–2015 folds, two decodings per configuration, runtime logs). `reports/phase4_cv_results.csv`, `reports/phase10_tuning_results.csv`, `reports/phase11_tuning_results.csv` | Phase 11 in progress |
-| Evaluation, visualizations, error analysis, interpretation | 20 | Notebooks 05 and 07 §5–7: bootstrap intervals, per-band metrics, band and threshold confusion matrices, calibration, permutation importance, error tables. Phase 5 and phase 10 CSVs and figures | Complete |
+| Baseline and comparative model development | 20 | Notebook 03: majority and district priors, logistic regression, Random Forest, HistGradientBoosting, ordinal logistic. Notebooks 07–08: feature-set ablation, HistGradientBoosting, LightGBM, and cumulative ordinal HGB | Phase 11 core models complete; extended diagnostics incomplete |
+| Tuning and validation strategy | 15 | Notebook 04 (28 configurations, 84 fits), notebook 07 §3–4, and notebook 08 (four 2013–2015 folds, two decodings per configuration, runtime logs). `reports/phase4_cv_results.csv`, `reports/phase10_tuning_results.csv`, `reports/phase11_tuning_results.csv` | Phase 11 selection frozen |
+| Evaluation, visualizations, error analysis, interpretation | 20 | Notebooks 05 and 07 §5–7: bootstrap intervals, per-band metrics, band and threshold confusion matrices, calibration, permutation importance, error tables. Phase 5 and phase 10 CSVs and figures; Phase 11 aggregate lockbox metrics in `phase11_held_out_metrics.csv` | Phase 11 extended diagnostics incomplete; lockbox not rescored |
 | Robustness, ethics, limitations, practical recommendation | 10 | Notebook 06 and notebook 07 §8–9 (temporal, geographic, transfer, decided-only), [technical report](technical_report.md) §8–10 | Complete |
 | Code quality, reproducibility, report, presentation/demo | 10 | Executed notebooks, focused leakage/model tests, pinned requirements, [README](../README.md), [report](technical_report.md), [presentation](presentation.pptx), live app | Phase 11 in progress |
 
@@ -46,10 +46,13 @@ artifact or executed evidence exists; it is not a prediction of marks.
   experiments (notebooks 05, 06 and 07).
 - [x] Final recommendation: allowed and prohibited uses, failure modes, and a
   monitoring proposal (report §9–10; notebook 07 §9).
-- [ ] Phase 11 selection CV and a frozen candidate/decoding file
+- [x] Phase 11 selection CV and a frozen candidate/decoding file
   (`reports/phase11_selected_config.json`).
-- [ ] One-time January–March 2017 lockbox results, clearly distinguished from
+- [x] One-time January–March 2017 lockbox results, clearly distinguished from
   the previously viewed 2016 secondary evaluation.
+- [ ] Phase 11 per-band confusion/calibration, permutation-importance,
+  error-analysis, and robustness suite (not persisted at the one-time scoring;
+  do not regenerate by rescoring the lockbox).
 
 ## Project expectations (problem-statements document)
 
@@ -73,8 +76,8 @@ artifact or executed evidence exists; it is not a prediction of marks.
 ## Before submission
 
 - [x] Recapture `reports/screenshots/` from the current app (prediction form).
-- [x] Rebuild the deck with `python scripts/build_presentation.py` (12 slides).
+- [x] Rebuild the deck with `python scripts/build_presentation.py` (13 slides).
 - [ ] Confirm instructor-specific formatting, demo requirements, and the
   exact cutoff time.
-- [ ] Verify notebook 08, Phase 11 report/deck, and regenerated app artifacts
+- [x] Verify notebook 08, Phase 11 report/deck, and regenerated app artifacts
   match the saved Phase 11 CSVs.

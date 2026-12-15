@@ -27,7 +27,10 @@ classroom and exploratory use only. A follow-up model adds court and recent
 filing-workload features. Tuned on 2013–2014 CV, it reaches 2016 macro-F1
 0.255, ordinal error 1.026, and long-delay PR-AUC 0.406, beating the district
 prior on all three, though intervals overlap. It powers an indicative,
-uncertainty-labelled prediction form (Section 10).
+uncertainty-labelled prediction form (Section 10). Phase 11's frozen LightGBM
+model achieves 0.523 exact accuracy on the one-time 2017 Q1 lockbox, but does
+not beat the district or majority prior on exact accuracy or ordinal error.
+This result does not establish a reliable individual-case prediction benefit.
 
 ## 1. Problem and intended use
 
@@ -439,10 +442,42 @@ seasonal and has a different band mix (1.9% band 3 and 28.3% band 4, versus
 29 February 2020 cutoff. The lockbox result is reported as observed, regardless
 of whether it meets the project's target.
 
-The executed notebook, selected configuration, held-out metrics and merged-band
-results are recorded in `notebooks/08_accuracy_improvements.ipynb` and
-`reports/phase11_*`. Results and intervals will be added from those saved
-outputs; the Phase 10 results above remain the historical record.
+Forty configurations were logged across the three model families, under both
+decoders, with 596 seconds of total configuration runtime. The frozen
+LightGBM configuration is `learning_rate=0.1`, `num_leaves=31`,
+`min_child_samples=50`, and `reg_lambda=0.0`, using most-likely decoding.
+Across the four CV folds it achieved exact accuracy 0.551, macro-F1 0.338,
+ordinal MAE 0.858, and band RMSE 1.399. The corresponding district-prior
+means were 0.356, 0.215, 0.979, and 1.353. Thus the chosen model satisfied
+the pre-specified CV MAE constraint while improving CV exact accuracy.
+
+| Evaluation | Model | Accuracy | Within one band | Macro-F1 | Ordinal MAE | RMSE |
+|---|---|---:|---:|---:|---:|---:|
+| 2016 secondary, previously viewed | LightGBM | 0.493 | 0.692 | 0.269 | 1.021 | 1.568 |
+| 2016 secondary, previously viewed | District prior | 0.487 | 0.676 | 0.170 | 1.078 | 1.641 |
+| 2017 Q1 lockbox, n=6,847 | LightGBM | 0.523 | 0.669 | 0.270 | 1.095 | 1.706 |
+| 2017 Q1 lockbox, n=6,847 | District prior | 0.536 | 0.698 | 0.178 | 1.048 | 1.667 |
+| 2017 Q1 lockbox, n=6,847 | Majority prior | 0.534 | 0.697 | 0.174 | 1.052 | 1.671 |
+
+The model's 95% district-cluster bootstrap interval for lockbox accuracy is
+0.451–0.577; the district-prior interval is 0.473–0.577. For ordinal MAE,
+the model's interval is 0.895–1.354 and the district prior's is 0.884–1.269.
+The model therefore exceeds 50% exact accuracy, but its point accuracy is
+1.24 percentage points below the district prior and 1.08 points below the
+majority prior; its ordinal MAE and RMSE are also worse than both. Macro-F1
+(0.270 vs 0.178 for the district prior), long-delay PR-AUC (0.356 vs 0.349),
+and precision@10% (0.428 vs 0.365) are higher, but do not reverse the primary
+result. The bootstrap intervals overlap, so the observed point differences
+should not be interpreted as conclusive evidence of superiority or inferiority.
+
+Aggregating the four-band probabilities gives 0.506 accuracy for the 3-band
+view (district prior 0.522) and 0.563 for the binary view (district prior
+0.511). These coarser targets are secondary and do not replace the four-band
+result. The selected configuration, tuning evidence, held-out metrics, and
+merged-band results are recorded in `reports/phase11_selected_config.json`
+and `reports/phase11_*.csv`; the executed analysis is
+`notebooks/08_accuracy_improvements.ipynb`. Phase 10 results in Section 10
+remain unchanged.
 
 ## 12. Reproducibility and artifacts
 
@@ -456,12 +491,15 @@ Primary analysis notebooks:
 
 - `notebooks/01_eda.ipynb` through `notebooks/06_robustness_ethics_recommendation.ipynb`
 - `notebooks/07_prediction_model.ipynb` (prediction model, Section 10)
+- `notebooks/08_accuracy_improvements.ipynb` (Phase 11)
 - `notebooks/exploratory_binary_long_delay.ipynb` (supplementary)
 
 Detailed CSV evidence is under `reports/` (Phase 3–6 metrics, confusion,
-calibration, errors, and robustness). Rebuild the prediction model and its
-metrics with `python scripts/train_prediction_model.py`; its logic and the
-no-leakage workload rule are tested in `tests/test_prediction.py`.
+calibration, errors, and robustness). Refit the app model and regenerate its
+artifacts with `python scripts/train_prediction_model.py`; this does not
+recompute Phase 11 evaluations. Do not rerun notebook 08's lockbox cell. The
+prediction logic and no-leakage activity rule are tested in
+`tests/test_prediction.py`.
 
 ## References
 

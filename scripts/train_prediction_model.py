@@ -1,4 +1,4 @@
-"""Fit the frozen Phase 11 candidate for the app without reading the lockbox."""
+"""Fit the frozen Phase 11 app model without evaluating the lockbox."""
 import json
 import sys
 from pathlib import Path
@@ -120,7 +120,11 @@ def main() -> None:
         f"with {config['decoding']} decoding."
     )
     print(f"Saved app artifacts: {MODEL_PATH}, {METADATA_PATH}, {ACTIVITY_PATH}")
-    print("The 2017 lockbox was not loaded or scored by this script.")
+    print(
+        "No 2017 lockbox labels were used to fit, tune, evaluate, or score this "
+        "model. The monthly activity artifact uses full event history, while "
+        "features for each filing exclude its filing month and all later months."
+    )
 
 
 if __name__ == "__main__":

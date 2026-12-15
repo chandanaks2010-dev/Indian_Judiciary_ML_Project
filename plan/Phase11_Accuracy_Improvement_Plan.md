@@ -207,7 +207,7 @@ All outputs are prefixed `phase11_` under `reports/` and `reports/figures/`.
 | `src/delay_band/prediction.py` | Monthly activity table, track-record features with shrinkage, `most_likely_band`, configurable model builder (HGB/LGBM/ordinal), predict helper returning both decodings and the merged-band probabilities, and defaults and overrides for the new features. |
 | `src/delay_band/splits.py` | `allowed_years` keyword for `expanding_quarter_splits` (backward compatible). |
 | `src/delay_band/models.py` | Optional preprocessor factory for `CumulativeOrdinalClassifier` (backward compatible). |
-| `scripts/train_prediction_model.py` | Read `reports/phase11_selected_config.json`, train and evaluate (CV 2013–15, 2016, lockbox), and save the app artifacts (activity table replaces the filing-count CSV). |
+| `scripts/train_prediction_model.py` | Read `reports/phase11_selected_config.json`, refit the frozen candidate on eligible 2013–2016 rows for the app, and save the model, metadata, and full-history monthly activity artifact. It does not evaluate or score the lockbox. |
 | `app/app.py` | Headline decoding, secondary decoding line, advanced court-activity inputs, the "Simpler view" merged-band table, and a reliability caption from the lockbox results. |
 | `tests/test_prediction.py` | Leakage, shrinkage, decoding, and merged-band tests. |
 | `notebooks/08_accuracy_improvements.ipynb` | New executed notebook (Section 4). |
@@ -224,19 +224,21 @@ All outputs are prefixed `phase11_` under `reports/` and `reports/figures/`.
 
 ## 7. Acceptance criteria
 
-- [ ] All Phase 11 choices are traceable to CV results in notebook 08, and the lockbox is
+- [x] All Phase 11 choices are traceable to CV results in notebook 08, and the lockbox is
       scored exactly once (asserted in the notebook).
-- [ ] Leakage tests pass, and the full `python -m pytest` suite passes.
-- [ ] Notebook 08 runs top to bottom with no errors and is saved with outputs.
-- [ ] The app runs, shows both decodings, the merged view and overrides, and has no exceptions.
-- [ ] Docs, report, checklist and deck match the saved CSVs.
-- [ ] The lockbox accuracy is reported as is, whatever the outcome.
+- [x] Leakage tests pass, and the full `python -m pytest` suite passes.
+- [x] Notebook 08 ran top to bottom with no errors and is saved with outputs.
+- [x] The app runs, shows both decodings, the merged view and overrides, and has no exceptions.
+- [x] Docs, report, checklist and deck match the saved CSVs.
+- [x] The lockbox accuracy is reported as is, whatever the outcome.
+- [ ] Planned Phase 11 per-band/error-analysis/robustness diagnostics are incomplete because
+      their outputs were not persisted during one-time scoring; do not score the lockbox again.
 
 ## 8. Risks and mitigations
 
 | Risk | Mitigation |
 |---|---|
-| Accuracy still below 50% on the lockbox | Report honestly; show within-one-band and the merged views as the practical alternatives. |
+| Accuracy may remain below 50% or trail simple priors on the lockbox | Report honestly; show within-one-band and merged views as distinct secondary results. |
 | Argmax decoding collapses to mostly band 1 | The MAE constraint in the selection rule; per-band recall is reported. |
 | Track-record features leak future outcomes | Month-strict windows, observable-cohort rule for the disposal rate, and unit tests. |
 | Lockbox is small and seasonal (Q1 only) | Bootstrap intervals; compare with 2016 Q1 as context. |
@@ -252,4 +254,5 @@ All outputs are prefixed `phase11_` under `reports/` and `reports/figures/`.
 
 ## Changes from plan
 
-_None yet._
+- The planned one-time lockbox prediction and aggregate metrics were saved, but per-band confusion/calibration, permutation importance, error breakdowns, and Phase 11 robustness analyses were not persisted during that scoring run. Recomputing them by scoring the lockbox again would violate the fixed one-time protocol, so they are not reported as Phase 11 results.
+- The app-training script reads full event history to produce month-level activity data; it does not use 2017 Q1 labels for fitting, tuning, evaluation, or prediction scoring. All feature values remain strictly prior to each filing month.

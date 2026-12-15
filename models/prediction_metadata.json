@@ -203,9 +203,10 @@
     2015,
     2016
   ],
-  "evaluation_training_years": [
+  "selection_training_years": [
     2013,
-    2014
+    2014,
+    2015
   ],
   "feature_columns": [
     "dist_code",
@@ -214,11 +215,16 @@
     "filing_month",
     "filing_year",
     "district_filings_prev_12m",
-    "court_filings_prev_12m"
+    "court_filings_prev_12m",
+    "district_decisions_prev_12m",
+    "court_decisions_prev_12m",
+    "district_pending_at_filing",
+    "court_pending_at_filing",
+    "district_1y_disposal_rate",
+    "court_1y_disposal_rate"
   ],
-  "workload_window_months": 12,
-  "filing_counts_first_month": "2010-01",
-  "filing_counts_last_month": "2018-12",
+  "activity_first_month": "2010-01",
+  "activity_last_month": "2020-02",
   "courts": {
     "01": [
       {
@@ -1898,6 +1904,9 @@
       }
     ]
   },
-  "decoding": "median band (first band with cumulative probability >= 50%)",
+  "model_family": "lightgbm",
+  "selected_decoding": "most_likely",
+  "selection_rule": "highest mean CV exact accuracy subject to ordinal MAE no worse than the district prior; ties within 0.002 broken by macro-F1",
+  "selected_config_path": "reports\\phase11_selected_config.json",
   "purpose": "Filing-time delay-band prediction for research and planning support. Not legal advice and not for decisions about individual parties."
 }
