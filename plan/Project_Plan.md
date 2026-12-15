@@ -149,10 +149,39 @@ Outputs: `app/app.py`, `src/delay_band/app_data.py`, `scripts/prepare_phase7_art
 ## Phase 9: Report and presentation
 
 - [x] Technical report covers the problem, data, EDA, design, models, tuning, results, error analysis, robustness, ethics, recommendation, and limitations.
-- [x] Ten-slide presentation generated from saved report data; includes demo steps and three local dashboard screenshots for backup.
+- [x] Presentation generated from saved report data (now twelve slides, including the Phase 10 prediction model); includes demo steps, and three app screenshots are kept for backup.
 - [x] Submission checklist maps the project artifacts to the rubric and expected final submission.
 
 Outputs: [README.md](../README.md), [technical_report.md](../reports/technical_report.md), [presentation.pptx](../reports/presentation.pptx), [submission_checklist.md](../reports/submission_checklist.md), and `reports/screenshots/`. Rebuild the deck and figures with `python scripts/build_presentation.py`.
+
+## Phase 10: Prediction model extension
+
+- [x] Add outcome-free workload features (district and court s.138 filings in the previous 12 full months) plus court and court designation; exclude case type because P.C.R.-to-C.C. re-registration can leak post-filing information (80–84% of P.C.R. cases end within a year vs 22–29% of C.C.).
+- [x] Feature ablation and a 4-hyperparameter HistGradientBoosting search (`learning_rate`, `max_leaf_nodes`, `min_samples_leaf`, `l2_regularization`; 24 configurations, 72 fits, 253 s) on 2013-2014 CV only, selected by ordinal MAE with median-band decoding. Selected 0.1 / 31 / 100 / 0. Validation and learning curves included.
+- [x] Score a 2013-2014 fit once on 2015 and 2016 with 1,000 district-cluster bootstrap intervals, per-band metrics, band and threshold confusion matrices, calibration, permutation importance, error analysis, and temporal/geographic/decided-only robustness. Refit the app model on 2013-2016.
+- [x] Replace the app's historical demo with a **Predict delay band** form: predicted (median) band, most likely band, chance of more than two years, 80% band range, district average, and held-out accuracy.
+- [x] Tests for the no-leakage workload window, median decoding, band range, and workload defaults/overrides (`tests/test_prediction.py`).
+
+Outputs: executed [07_prediction_model.ipynb](../notebooks/07_prediction_model.ipynb), `src/delay_band/prediction.py`, `scripts/train_prediction_model.py`, `models/prediction_*`, `reports/prediction_model_metrics.csv`, `reports/phase10_*.csv`, and `reports/figures/phase10_*.png`.
+
+**Finding:**
+- **2016 vs district prior:** macro-F1 0.255 vs 0.217, ordinal error 1.026 vs 1.057, long-delay PR-AUC 0.406 vs 0.369. Precision@10% is slightly lower (0.519 vs 0.537), as is exact accuracy (0.440 vs 0.496). Bootstrap intervals overlap.
+- **Unseen districts:** no advantage over the global prior.
+- **Long-delay threshold:** the 2015-selected threshold flags almost every 2016 case, so it is not an alert rule.
+- **Drivers:** court identity dominates importance.
+- **Status:** the 2016 cohort was already used, so this is supporting rather than final evidence.
+
+## Phase 11: Accuracy improvements (in progress)
+
+Detailed, pre-specified plan: [Phase11_Accuracy_Improvement_Plan.md](Phase11_Accuracy_Improvement_Plan.md). It covers the decoding choice, leakage-safe court track-record features, 2013-2015 CV, LightGBM and ordinal models, merged-band views, RMSE in bands, and a one-time untouched Jan-Mar 2017 lockbox test.
+
+- [x] Add monthly activity, month-strict court/district track-record features, both decoding methods, 2013-2015 fold support, and the alternative model-family interfaces with focused leakage and model tests.
+- [x] Update the prediction form for selectable decoding, track-record defaults/overrides, and merged probability views.
+- [ ] Run notebook 08 selection CV and freeze the selected configuration before scoring the lockbox.
+- [ ] Score 2016 and the untouched January-March 2017 lockbox once; record metrics and uncertainty without further tuning.
+- [ ] Complete Phase 11 report, README, checklist, presentation, screenshots, and app artifact regeneration from saved results.
+
+**Current status:** implementation is underway. The 2017 lockbox has not been scored. Phase 10 results and report Section 10 remain unchanged.
 
 ## Risks and fallbacks
 

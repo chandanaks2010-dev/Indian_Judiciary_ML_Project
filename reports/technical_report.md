@@ -23,7 +23,11 @@ long-delay PR-AUC (0.319 vs 0.369), and precision in the top 10% (0.344 vs
 0.537). Error, calibration, temporal, geographic, transfer, and pending-label
 sensitivity analyses do not demonstrate a dependable long-delay ranking
 advantage. The project therefore recommends an aggregate-first dashboard for
-classroom and exploratory use only.
+classroom and exploratory use only. A follow-up model adds court and recent
+filing-workload features. Tuned on 2013–2014 CV, it reaches 2016 macro-F1
+0.255, ordinal error 1.026, and long-delay PR-AUC 0.406, beating the district
+prior on all three, though intervals overlap. It powers an indicative,
+uncertainty-labelled prediction form (Section 10).
 
 ## 1. Problem and intended use
 
@@ -249,11 +253,11 @@ and target interpretation; it does not eliminate the other limitations.
 
 ## 9. Ethics, limitations, and recommendation
 
-**Recommendation:** do not deploy the model for individual case scoring,
-ranking, triage, delay estimates, resource allocation, or decisions affecting
-people. If retained, use the app only for classroom demonstration and
-exploratory aggregate research with visible uncertainty and disclosure
-thresholds.
+**Recommendation:** do not use the original Random Forest for individual case
+scoring, ranking, triage, delay estimates, resource allocation, or decisions
+affecting people. The later prediction model (Section 10) may give indicative
+per-filing delay estimates with visible uncertainty. It must still not be used
+for legal advice, case ranking, triage, or decisions affecting people.
 
 Key limitations:
 
@@ -271,10 +275,9 @@ Key limitations:
 The aggregate dashboard suppresses any grouping with fewer than 100
 observations and any group containing a non-zero band cell below 30. It does
 not offer district-by-period intersections, case identifiers, uploads, or
-ranked exports. The optional demo uses only synthetic combinations of
-historical district, month, and year, compares model scores to the district
-prior, rejects unsupported years, and clearly warns that it is not a case
-prediction.
+ranked exports. The app's prediction form (Section 10) scores one filing at a
+time. It shows the model's probabilities beside the district average, together
+with held-out accuracy and an explicit not-for-decisions notice.
 
 If future research is approved, require a new, later filing cohort with
 complete 1,095-day follow-up before making a new test claim. Recheck
@@ -282,23 +285,183 @@ eligibility, label quality, district support, prevalence, per-band recall,
 calibration, ranking metrics, and feature availability. Human review and a
 documented use policy would still be required.
 
-## 10. Reproducibility and artifacts
+## 10. Prediction model extension
+
+The original feature set (district, filing month, filing year) carries little
+signal. A follow-up model adds filing-time inputs that do not depend on any
+outcome:
+
+- court (district + court number) and court designation (`judge_position`);
+- s.138 filings in the same district and the same court during the 12 full
+  calendar months before the filing month (workload). These counts use all
+  flagged filings, eligible or not, and never include the filing month itself.
+
+Case type (`type_name_s`) was tested but excluded. s.138 complaints are often
+registered as P.C.R. and re-registered as C.C. after cognizance, so the
+recorded type may reflect what happened after filing. The data support this:
+80–84% of P.C.R.-registered core cases ended within a year, compared with
+22–29% of C.C. cases. Court number and designation are assumed to be known at
+filing, but this has not been verified. All analysis is in
+`notebooks/07_prediction_model.ipynb`.
+
+### Feature ablation and tuning (2013–2014 CV only)
+
+Every candidate uses **median-band decoding**: the earliest band whose
+cumulative probability reaches 50%. The table shows mean CV results across the
+three expanding-quarter folds.
+
+| Candidate | Macro-F1 ↑ | Ordinal MAE ↓ | Long-delay PR-AUC ↑ | Precision@10% ↑ |
+|---|---:|---:|---:|---:|
+| Majority prior | 0.176 | 0.903 | 0.270 | 0.270 |
+| District prior | 0.240 | 0.906 | 0.374 | 0.467 |
+| District, month, year | 0.240 | 0.914 | 0.350 | 0.354 |
+| + workload | 0.296 | 0.844 | 0.439 | 0.583 |
+| + court + designation | 0.339 | 0.768 | 0.527 | 0.660 |
+| **Selected: + court + designation + workload** | **0.356** | **0.749** | **0.535** | **0.690** |
+| Reference only: + case type (leaky, not used) | 0.380 | 0.694 | 0.574 | 0.667 |
+
+The HistGradientBoosting search tuned four hyperparameters:
+
+- `learning_rate` ∈ {0.05, 0.1}
+- `max_leaf_nodes` ∈ {15, 31, 63}
+- `min_samples_leaf` ∈ {20, 100}
+- `l2_regularization` ∈ {0, 1}
+
+Other settings were fixed at 300 iterations with no class weighting. The
+search ran 24 configurations × 3 folds = 72 fits in 253 seconds. The rule,
+set in advance, was lowest mean CV ordinal MAE, with ties broken by macro-F1.
+The selected settings are `learning_rate=0.1`, `max_leaf_nodes=31`,
+`min_samples_leaf=100`, `l2_regularization=0`, giving CV ordinal MAE 0.740 and
+macro-F1 0.366. The top five configurations lie within 0.007 MAE of each
+other, so the choice is not sensitive. The notebook includes a validation
+curve over `max_leaf_nodes` and an expanding-window learning curve
+(`figures/phase10_validation_learning_curves.png`).
+
+### Held-out results (fit 2013–2014)
+
+| Cohort | Model | Accuracy | Within one band | Macro-F1 ↑ | Ordinal error ↓ | Long-delay PR-AUC ↑ | Precision@10% ↑ |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 2015 validation | Prediction model | 0.411 | **0.712** | **0.257** | **0.995** | **0.413** | **0.563** |
+| 2015 validation | District prior | **0.469** | 0.640 | 0.195 | 1.104 | 0.316 | 0.294 |
+| 2016 test | Prediction model | 0.440 | **0.702** | **0.255** | **1.026** | **0.406** | 0.519 |
+| 2016 test | District prior | **0.496** | 0.681 | 0.217 | 1.057 | 0.369 | **0.537** |
+
+![Prediction model 2016 metrics](figures/phase10_test_metrics.png)
+
+On 2016 the model beats the district prior and the original Random Forest
+(macro-F1 0.223, ordinal error 1.342, PR-AUC 0.319, precision@10% 0.344) on
+macro-F1, ordinal error, within-one-band accuracy, and long-delay PR-AUC. It
+is slightly below the district prior on exact accuracy and precision@10%.
+District-cluster bootstrap 95% intervals (1,000 replicates) for the model are:
+
+- macro-F1: 0.215–0.270
+- ordinal error: 0.857–1.290
+- PR-AUC: 0.294–0.546
+- precision@10%: 0.335–0.678
+
+All of these overlap the district prior's intervals, so the improvement is
+modest and not established with confidence.
+
+**Per band (2016):**
+
+| Band | Precision | Recall |
+|---|---:|---:|
+| 1 | 0.535 | 0.798 |
+| 2 | 0.140 | 0.085 |
+| 3 | 0.098 | 0.092 |
+| 4 | 0.342 | 0.121 |
+
+The model leans towards band 1. The largest error is 4,969 band-4 cases
+predicted as band 1.
+
+The long-delay threshold selected on 2015 (F1-optimal) flags almost every 2016
+case: recall 0.985, precision 0.327. It is therefore **not** usable as an
+alert rule, and the app does not use it.
+
+![Prediction model confusion and calibration](figures/phase10_confusion_calibration.png)
+
+**Interpretation.** On 2015, permutation importance measured as the increase
+in ordinal MAE ranks the features:
+
+1. court: +0.106
+2. district filing workload: +0.026
+3. district: +0.017
+4. court workload: +0.004
+
+Filing month, filing year, and designation contribute almost nothing. Courts
+differ substantially in how quickly they dispose of s.138 cases. This is an
+association, not a causal effect.
+
+### Robustness
+
+- **Temporal:** CV ordinal MAE 0.740 → 1.026 in 2016, and macro-F1 0.366 →
+  0.255. A clear shift.
+- **Geographic:** on six districts unseen in training (2015–2016, 11,154
+  cases), the model matched the global prior (MAE 1.074 vs 1.074; PR-AUC
+  0.310 vs 0.339). Its gains depend on having seen the court before.
+- **Decided-only labels:** after removing cases without a valid decision date,
+  2016 MAE was 0.557 vs 0.574 for the district prior, and PR-AUC 0.146 vs
+  0.146. Part of the long-delay signal comes from assumed-pending cases.
+
+### Use in the app
+
+The app model is refit on all eligible 2013–2016 filings. It shows the
+predicted (median) band, the most likely band, P(>2 years), an 80% band range,
+the district average, and held-out accuracy. For filing dates after 2018, the
+workload defaults to the last 12 months of data and can be overridden.
+Monitoring follows Section 9: per release, recheck prevalence, ordinal MAE,
+per-band recall, PR-AUC, calibration, the share of unseen courts, and workload
+drift. Full metrics are in `reports/prediction_model_metrics.csv` and
+`reports/phase10_*.csv`.
+
+## 11. Accuracy improvements (Phase 11)
+
+Phase 11 retains the four-band target and adds filing-time track records at
+district and court level: previous-12-month decisions, pending s.138 caseload,
+and a smoothed share of cases decided within one year. Activity in the filing
+month or later is excluded. The 1-year rate uses only filing cohorts 13–24
+months earlier; court rates are shrunk toward the district rate with 20
+pseudo-cases, and district rates toward the overall rate from the same
+observable cohorts. Case type remains excluded.
+
+The pre-specified selection rule chooses the candidate with highest mean exact
+accuracy across expanding-quarter CV on 2013–2015, provided its mean ordinal
+MAE is no worse than the district prior's. Candidates within 0.002 accuracy
+are ordered by macro-F1. The four validation quarters are 2014Q2, 2014Q4,
+2015Q2 and 2015Q4. HistGradientBoosting, LightGBM and cumulative ordinal HGB
+are compared under median and most-likely decoding; 2016 is secondary and
+previously viewed.
+
+The primary final test is the 6,847 eligible January–March 2017 filings,
+scored once only after the selected configuration is frozen. The cohort is
+seasonal and has a different band mix (1.9% band 3 and 28.3% band 4, versus
+9.9% and 20.4% in the 2013–2016 core); follow-up ends at the inferred
+29 February 2020 cutoff. The lockbox result is reported as observed, regardless
+of whether it meets the project's target.
+
+The executed notebook, selected configuration, held-out metrics and merged-band
+results are recorded in `notebooks/08_accuracy_improvements.ipynb` and
+`reports/phase11_*`. Results and intervals will be added from those saved
+outputs; the Phase 10 results above remain the historical record.
+
+## 12. Reproducibility and artifacts
 
 The notebooks are saved with all code cells executed and no recorded cell
 errors. The analysis uses fixed random seeds where stochastic procedures are
 involved. Reusable split, feature, metric, baseline, and label logic is in
 `src/delay_band/`; the label rules have focused boundary tests. Run tests with
-`python -m pytest` after installing the project as described in the root
-README.
+`python -m pytest` from the repository root.
 
 Primary analysis notebooks:
 
 - `notebooks/01_eda.ipynb` through `notebooks/06_robustness_ethics_recommendation.ipynb`
+- `notebooks/07_prediction_model.ipynb` (prediction model, Section 10)
 - `notebooks/exploratory_binary_long_delay.ipynb` (supplementary)
 
 Detailed CSV evidence is under `reports/` (Phase 3–6 metrics, confusion,
-calibration, errors, and robustness). The project plan records remaining
-submission work.
+calibration, errors, and robustness). Rebuild the prediction model and its
+metrics with `python scripts/train_prediction_model.py`; its logic and the
+no-leakage workload rule are tested in `tests/test_prediction.py`.
 
 ## References
 
@@ -311,14 +474,12 @@ submission work.
 3. UX25CS635A Supervised Machine Learning – Classification, project
    guidelines and sample problem statements, supplied course PDFs in `docs/`.
 
-## Appendix: Dashboard backup screenshots
+## Appendix: App backup screenshots
 
-These are static screenshots of the local aggregate app, captured for the
-presentation backup. Model scores in the optional demo are synthetic
-historical illustrations, not individual-case predictions.
+Static screenshots of the local app, kept as a backup for the live demo.
 
-![Dashboard overview](screenshots/dashboard_overview.png)
+![Prediction form](screenshots/dashboard_overview.png)
+
+![Prediction result beside the district average](screenshots/prediction_result.png)
 
 ![Aggregate chart and evaluation evidence](screenshots/dashboard_chart.png)
-
-![Historical demo scores beside the district prior](screenshots/historical_demo.png)

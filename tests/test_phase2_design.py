@@ -108,8 +108,34 @@ class PhaseFourTuningTests(unittest.TestCase):
 
     def test_expanding_quarter_splits_reject_validation_years(self) -> None:
         frame = make_frame()
-        with self.assertRaisesRegex(ValueError, "training years only"):
+        with self.assertRaisesRegex(ValueError, "allowed years only"):
             expanding_quarter_splits(frame)
+
+    def test_expanding_quarter_splits_accept_explicit_later_training_years(self) -> None:
+        frame = pd.DataFrame(
+            {
+                "date_of_filing": pd.to_datetime(
+                    [
+                        "2013-01-01",
+                        "2013-04-01",
+                        "2013-07-01",
+                        "2014-04-01",
+                        "2014-10-01",
+                        "2015-04-01",
+                        "2015-10-01",
+                    ]
+                )
+            }
+        )
+
+        folds = expanding_quarter_splits(
+            frame,
+            min_training_quarters=3,
+            validation_quarters=("2014Q2", "2014Q4", "2015Q2", "2015Q4"),
+            allowed_years=(2013, 2014, 2015),
+        )
+
+        self.assertEqual(len(folds), 4)
 
 
 class PhaseTwoFeatureTests(unittest.TestCase):

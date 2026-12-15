@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, ClassifierMixin, clone
@@ -19,11 +21,13 @@ class CumulativeOrdinalClassifier(ClassifierMixin, BaseEstimator):
         include_case_type: bool = False,
         labels: tuple[str, ...] = BAND_LABELS,
         random_state: int = RANDOM_STATE,
+        preprocessor_factory: Callable[[], BaseEstimator] | None = None,
     ) -> None:
         self.base_estimator = base_estimator
         self.include_case_type = include_case_type
         self.labels = labels
         self.random_state = random_state
+        self.preprocessor_factory = preprocessor_factory
 
     def fit(
         self,
@@ -59,10 +63,18 @@ class CumulativeOrdinalClassifier(ClassifierMixin, BaseEstimator):
                 if self.base_estimator is not None
                 else LogisticRegression(max_iter=1000, random_state=self.random_state)
             )
-            pipeline = build_model_pipeline(
-                estimator,
-                include_case_type=self.include_case_type,
-            )
+            if self.preprocessor_factory is None:
+                pipeline = build_model_pipeline(
+                    estimator,
+                    include_case_type=self.include_case_type,
+                )
+            else:
+                pipeline = Pipeline(
+                    steps=[
+                        ("preprocessor", self.preprocessor_factory()),
+                        ("classifier", estimator),
+                    ]
+                )
             pipeline.fit(features, binary_target)
             self.models_.append(pipeline)
         self.classes_ = np.asarray(self.labels, dtype=str)

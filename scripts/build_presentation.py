@@ -1,4 +1,4 @@
-"""Build the ten-slide project presentation from saved aggregate reports."""
+"""Build the twelve-slide project presentation from saved aggregate reports."""
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -298,7 +298,7 @@ def build_deck(figures: dict[str, Path]) -> None:
     )
     add_text(
         slide,
-        "Bottom line: no reliable long-delay ranking advantage over the district-rate baseline.",
+        "Original model: no reliable long-delay ranking gain over the district-rate baseline.",
         left=0.85,
         top=3.0,
         width=10.8,
@@ -309,12 +309,12 @@ def build_deck(figures: dict[str, Path]) -> None:
     )
     add_text(
         slide,
-        "Use the dashboard for aggregate research only. Never score or prioritize individual cases.",
+        "Adding court and filing-workload features gives modest gains, used for an indicative, uncertainty-labelled prediction app. Never for ranking cases or decisions about people.",
         left=0.85,
-        top=4.25,
-        width=10.5,
-        height=0.65,
-        size=20,
+        top=4.1,
+        width=11.2,
+        height=0.95,
+        size=19,
         color=RED,
         bold=True,
     )
@@ -335,10 +335,11 @@ def build_deck(figures: dict[str, Path]) -> None:
         slide,
         [
             "At filing, classify eventual delay into four ordered bands.",
-            "Inputs: district, filing month, and filing year only.",
+            "Original inputs: district, filing month, and filing year.",
+            "Prediction model adds court, designation, and recent filing workload.",
             "Compare against simple majority and historical district-rate baselines.",
-            "Intended user: student/researcher exploring historical aggregates.",
-            "Not a verdict model, legal advice tool, or court-work prioritization system.",
+            "Intended user: student, researcher, or planner wanting an indicative estimate.",
+            "Not a verdict model, legal advice tool, or case-prioritization system.",
         ],
         width=6.0,
     )
@@ -406,7 +407,7 @@ def build_deck(figures: dict[str, Path]) -> None:
     )
     add_text(
         slide,
-        "Excluded: case ID, decision date, delay duration, band-derived fields, court number, judge, and unverified case-type timing.",
+        "Excluded: case ID, decision date, delay duration, band-derived fields, and case type (P.C.R. to C.C. re-registration happens after filing). Workload counts use earlier months only.",
         left=7.25,
         top=2.5,
         width=4.8,
@@ -506,7 +507,38 @@ def build_deck(figures: dict[str, Path]) -> None:
         height=4.9,
     )
 
-    slide = add_slide(prs, "Recommendation: aggregate research only", "Ethics and use")
+    slide = add_slide(prs, "Court and workload features add real signal", "Prediction model")
+    add_bullets(
+        slide,
+        [
+            "New filing-time inputs: court, designation, and district/court s.138 filings in the previous 12 months.",
+            "CV ordinal MAE: 0.914 (district, month, year) → 0.844 with workload → 0.749 with court + workload.",
+            "Case type would help more, but it leaks post-filing status, so it is excluded.",
+            "HistGradientBoosting tuned on 4 hyperparameters: 24 configs, 72 fits, 253 s.",
+            "Selected by CV ordinal MAE: learning rate 0.1, 31 leaves, min leaf 100, L2 0.",
+            "Median-band decoding: first band reaching 50% cumulative probability.",
+        ],
+        width=6.3,
+        height=5.3,
+    )
+    add_image(slide, FIGURES_DIR / "phase10_validation_learning_curves.png", left=7.0, top=2.0, width=5.8)
+
+    slide = add_slide(prs, "Prediction model: modest, honest gains on 2016", "Prediction results")
+    add_image(slide, FIGURES_DIR / "phase10_test_metrics.png", left=0.6, top=1.5, width=12.1)
+    add_bullets(
+        slide,
+        [
+            "vs district prior: macro-F1 0.255 vs 0.217; ordinal error 1.026 vs 1.057; PR-AUC 0.406 vs 0.369.",
+            "Lower exact accuracy (0.440 vs 0.496) and precision@10% (0.519 vs 0.537); intervals overlap.",
+            "Court identity dominates importance; no gain for unseen districts; CV to 2016 drift is clear.",
+        ],
+        left=0.75,
+        top=4.75,
+        width=11.9,
+        height=2.2,
+    )
+
+    slide = add_slide(prs, "Recommendation: indicative estimates, never decisions", "Ethics and use")
     add_text(
         slide,
         "DO",
@@ -521,9 +553,9 @@ def build_deck(figures: dict[str, Path]) -> None:
     add_bullets(
         slide,
         [
-            "Use historical aggregate charts for classroom exploration.",
-            "Show support thresholds and limitations.",
-            "Re-evaluate only on a later cohort with complete follow-up.",
+            "Show band probabilities, an 80% range, and the district average.",
+            "State held-out accuracy and limitations beside every estimate.",
+            "Monitor drift and re-evaluate on a later cohort with full follow-up.",
         ],
         left=1.1,
         top=2.4,
@@ -544,9 +576,9 @@ def build_deck(figures: dict[str, Path]) -> None:
     add_bullets(
         slide,
         [
-            "Score or rank individual cases.",
-            "Use for triage, resource allocation, or legal advice.",
-            "Present model scores as calibrated certainty.",
+            "Rank, triage, or prioritize cases.",
+            "Use for legal advice, resource allocation, or decisions about people.",
+            "Treat probabilities as calibrated certainty or use the long-delay threshold as an alert.",
         ],
         left=7.0,
         top=2.4,
@@ -554,28 +586,28 @@ def build_deck(figures: dict[str, Path]) -> None:
         height=3.6,
     )
 
-    slide = add_slide(prs, "Live demo: show the evidence, not a case score", "Presentation walkthrough")
-    screenshot = REPORTS_DIR / "screenshots" / "dashboard_chart.png"
+    slide = add_slide(prs, "Live demo: predict a delay band, then show the evidence", "Presentation walkthrough")
+    screenshot = REPORTS_DIR / "screenshots" / "prediction_result.png"
     if screenshot.is_file():
-        add_image(slide, screenshot, left=0.75, top=1.55, width=6.8)
+        add_image(slide, screenshot, left=0.6, top=1.6, width=7.0)
         add_bullets(
             slide,
             [
-                "Choose an aggregate view.",
-                "Explain the support thresholds.",
-                "Open model evidence and robustness results.",
-                "Optional: show synthetic historical demo scores beside the district prior.",
-                "Repeat: not an individual case prediction.",
+                "Pick district, court, and filing date.",
+                "Read the predicted band, 80% range, and P(>2 years).",
+                "Compare with the district average.",
+                "Open evaluation evidence and robustness.",
+                "Repeat: indicative only, not for decisions.",
             ],
-            left=7.8,
+            left=7.9,
             top=1.55,
-            width=4.7,
-            height=3.5,
+            width=4.8,
+            height=3.6,
         )
         add_text(
             slide,
             "DDL judicial data, derived from eCourts; CC BY-NC-SA 4.0.\nAsh et al. (2025), doi:10.1162/rest_a_01569.",
-            left=7.8,
+            left=7.9,
             top=5.45,
             width=4.7,
             height=0.9,
@@ -586,11 +618,11 @@ def build_deck(figures: dict[str, Path]) -> None:
         add_bullets(
             slide,
             [
-                "1. Choose overall, district, filing year, or filing month.",
-                "2. Explain the 100-case and 30-per-nonzero-band suppression rule.",
-                "3. Open the metrics, confusion, calibration, and robustness sections.",
-                "4. If shown, use the synthetic historical demo and compare with its district prior.",
-                "5. Repeat: the demo is not an individual case prediction.",
+                "1. Choose a district, court, and filing date in the Predict form.",
+                "2. Read the predicted band, 80% range, and chance of over two years.",
+                "3. Compare with the district average and held-out accuracy.",
+                "4. Open the metrics, confusion, calibration, and robustness sections.",
+                "5. Repeat: indicative only, never for ranking or decisions about people.",
             ],
             left=0.9,
             top=1.65,
@@ -611,8 +643,8 @@ def build_deck(figures: dict[str, Path]) -> None:
     PRESENTATION_PATH.parent.mkdir(parents=True, exist_ok=True)
     prs.save(PRESENTATION_PATH)
     reopened = Presentation(PRESENTATION_PATH)
-    if len(reopened.slides) != 10:
-        raise RuntimeError(f"Expected 10 slides, saved {len(reopened.slides)}")
+    if len(reopened.slides) != 12:
+        raise RuntimeError(f"Expected 12 slides, saved {len(reopened.slides)}")
     print(f"Saved {PRESENTATION_PATH} with {len(reopened.slides)} slides")
     for name, path in figures.items():
         print(f"Saved {path}")

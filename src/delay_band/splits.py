@@ -78,14 +78,17 @@ def expanding_quarter_splits(
     date_column: str = "date_of_filing",
     min_training_quarters: int = 3,
     validation_quarters: tuple[str, ...] | None = None,
+    allowed_years: tuple[int, ...] = TRAINING_YEARS,
 ) -> list[tuple[np.ndarray, np.ndarray]]:
-    """Build expanding quarter folds using only configured training years."""
+    """Build expanding quarter folds using only the explicitly allowed years."""
     if date_column not in data.columns:
         raise ValueError(f"Input data is missing date column: {date_column}")
     if data.empty:
         raise ValueError("Input data must not be empty")
     if isinstance(min_training_quarters, bool) or min_training_quarters < 1:
         raise ValueError("min_training_quarters must be a positive integer")
+    if not allowed_years or tuple(sorted(set(allowed_years))) != allowed_years:
+        raise ValueError("allowed_years must be non-empty, unique, and ascending")
     if not data.index.is_unique:
         raise ValueError("Input index must be unique so folds identify rows unambiguously")
 
@@ -93,10 +96,10 @@ def expanding_quarter_splits(
     if filing_dates.isna().any():
         raise ValueError("Filing dates must be present and parseable to build folds")
     years = set(filing_dates.dt.year.unique())
-    unexpected_years = years.difference(TRAINING_YEARS)
+    unexpected_years = years.difference(allowed_years)
     if unexpected_years:
         raise ValueError(
-            "Expanding folds may use training years only; "
+            "Expanding folds may use allowed years only; "
             f"unexpected years: {sorted(unexpected_years)}"
         )
 
