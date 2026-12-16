@@ -3,10 +3,8 @@ import sys
 from pathlib import Path
 
 import joblib
-import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
-from matplotlib.ticker import PercentFormatter
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
@@ -135,20 +133,9 @@ def show_confusion_and_calibration() -> None:
         matrix = selected.pivot(
             index="actual_band", columns="predicted_band", values="count"
         ).reindex(index=BAND_LABELS, columns=BAND_LABELS, fill_value=0)
-        fig, axis = plt.subplots(figsize=(6, 4))
-        image = axis.imshow(matrix.to_numpy(), cmap="Blues")
-        axis.set_xticks(range(len(BAND_LABELS)), BAND_LABELS, rotation=35, ha="right")
-        axis.set_yticks(range(len(BAND_LABELS)), BAND_LABELS)
-        axis.set_xlabel("Predicted band")
-        axis.set_ylabel("Observed band")
-        axis.set_title("2016 confusion matrix")
-        for row in range(len(BAND_LABELS)):
-            for column in range(len(BAND_LABELS)):
-                axis.text(column, row, f"{matrix.iloc[row, column]:,}", ha="center", va="center")
-        fig.colorbar(image, ax=axis, label="Aggregate case count")
-        fig.tight_layout()
-        st.pyplot(fig)
-        plt.close(fig)
+        st.markdown("**2016 confusion matrix**")
+        st.caption("Rows: observed band; columns: predicted band")
+        st.bar_chart(matrix, horizontal=True)
     with right:
         selected_calibration = calibration.loc[calibration["model"].eq(model)]
         band = st.selectbox(
@@ -160,20 +147,15 @@ def show_confusion_and_calibration() -> None:
         selected_calibration = selected_calibration.loc[
             selected_calibration["band"].eq(band)
         ].sort_values("mean_predicted_probability")
-        fig, axis = plt.subplots(figsize=(6, 4))
-        axis.plot([0, 1], [0, 1], linestyle="--", color="gray", label="Ideal")
-        axis.plot(
-            selected_calibration["mean_predicted_probability"],
-            selected_calibration["observed_fraction"],
-            marker="o",
-            label="Observed",
+        calibration_chart = pd.DataFrame(
+            {
+                "Ideal": selected_calibration["mean_predicted_probability"],
+                "Observed": selected_calibration["observed_fraction"].to_numpy(),
+            },
+            index=selected_calibration["mean_predicted_probability"],
         )
-        axis.set(xlim=(0, 1), ylim=(0, 1), xlabel="Mean model score", ylabel="Observed fraction")
-        axis.set_title(f"2016 calibration: {band}")
-        axis.legend()
-        fig.tight_layout()
-        st.pyplot(fig)
-        plt.close(fig)
+        st.markdown(f"**2016 calibration: {band}**")
+        st.line_chart(calibration_chart)
 
 
 def show_robustness() -> None:
@@ -450,39 +432,14 @@ def show_prediction(metadata: dict) -> None:
     district_probability = pd.Series(prior_values, dtype=float).reindex(
         BAND_LABELS, fill_value=0
     )
-    figure, axis = plt.subplots(figsize=(8, 3.8))
-    positions = list(range(len(BAND_LABELS)))
-    bar_width = 0.36
-    model_bars = axis.bar(
-        [position - bar_width / 2 for position in positions],
-        model_probability.to_numpy(),
-        bar_width,
-        label="Model probability",
-        color="#2878B5",
+    probability_chart = pd.DataFrame(
+        {
+            "Model probability": model_probability,
+            "District average (2013–16)": district_probability,
+        },
+        index=BAND_LABELS,
     )
-    district_bars = axis.bar(
-        [position + bar_width / 2 for position in positions],
-        district_probability.to_numpy(),
-        bar_width,
-        label="District average (2013–16)",
-        color="#2A9D8F",
-    )
-    for bars in (model_bars, district_bars):
-        axis.bar_label(
-            bars,
-            labels=[f"{value:.1%}" for value in bars.datavalues],
-            padding=2,
-            fontsize=8,
-        )
-    axis.set_xticks(positions, BAND_LABELS)
-    axis.set_ylim(0, 1)
-    axis.set_ylabel("Probability")
-    axis.yaxis.set_major_formatter(PercentFormatter(xmax=1))
-    axis.legend(frameon=False)
-    axis.grid(axis="y", alpha=0.2)
-    figure.tight_layout()
-    st.pyplot(figure, width="stretch")
-    plt.close(figure)
+    st.bar_chart(probability_chart)
     show_prediction_metrics()
     if pd.Timestamp(filing_date).year not in metadata["training_years"]:
         st.warning(
@@ -565,19 +522,11 @@ def main() -> None:
     ].set_index("band").reindex(BAND_LABELS)
     selected["case_count"] = selected["case_count"].fillna(0).astype(int)
     selected["share"] = selected["case_count"] / selected["total_cases"].iloc[0]
-    figure, axis = plt.subplots(figsize=(8, 3.8))
-    axis.bar(
-        selected.index.astype(str),
-        selected["share"],
-        color=["#2878B5", "#2A9D8F", "#E9A23B", "#C94C4C"],
+    st.bar_chart(
+        selected["share"].rename("Share of cases"),
+        x_label="Delay band",
+        y_label="Share of cases",
     )
-    axis.set_ylim(0, max(0.6, float(selected["share"].max()) * 1.1))
-    axis.set_ylabel("Share of cases")
-    axis.set_title("Observed delay-band distribution")
-    axis.grid(axis="y", alpha=0.2)
-    figure.tight_layout()
-    st.pyplot(figure, width="stretch")
-    plt.close(figure)
     total_cases = int(selected["total_cases"].iloc[0])
     st.caption(
         f"Displayed group support: {total_cases:,}. Groups are omitted unless "
