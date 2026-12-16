@@ -12,7 +12,6 @@ from sklearn.metrics import (
     accuracy_score,
     confusion_matrix,
     f1_score,
-    mean_absolute_error,
     precision_recall_fscore_support,
 )
 from sklearn.model_selection import GroupShuffleSplit

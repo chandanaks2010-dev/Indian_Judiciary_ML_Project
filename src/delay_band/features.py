@@ -9,7 +9,6 @@ from sklearn.base import BaseEstimator
 BASE_CATEGORICAL_FEATURES = ("dist_code", "filing_month")
 OPTIONAL_CATEGORICAL_FEATURES = ("type_name_s",)
 NUMERIC_FEATURES = ("filing_year",)
-BASE_FEATURE_COLUMNS = (*BASE_CATEGORICAL_FEATURES, *NUMERIC_FEATURES)
 MISSING_CATEGORY = "__missing__"
 
 

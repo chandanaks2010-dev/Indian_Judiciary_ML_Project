@@ -137,7 +137,7 @@ The app remains **one page in one file** (`app/app.py`) but is not an operationa
 - [x] No batch upload or ranked-case export. The app loads only the disclosure-screened aggregate CSV, model, metadata, and aggregate reports; no row-level case data or input logging. s.498A remains aggregate-only.
 - [x] Run with `streamlit run app/app.py`; tested dashboard rendering and demo in the browser, support suppression and invalid-year validation in unit tests, and explicit missing-artifact messaging.
 
-Outputs: `app/app.py`, `src/delay_band/app_data.py`, `scripts/prepare_phase7_artifacts.py`, `reports/app_safe_aggregate_counts.csv`, and the `models/historical_demo_*` artifacts. Run the preparation script from the project root after placing `data/ni138_karnataka.csv` locally.
+Outputs: `app/app.py`, `src/delay_band/app_data.py`, `scripts/prepare_phase7_artifacts.py`, `reports/app_safe_aggregate_counts.csv`, and `models/historical_demo_metadata.json`. Run the preparation script from the project root after placing `data/ni138_karnataka.csv` locally.
 
 ## Phase 8: Reproducibility and code quality
 
