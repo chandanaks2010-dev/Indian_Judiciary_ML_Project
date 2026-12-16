@@ -534,10 +534,14 @@ def default_workload(
     """Track record at filing; future dates reuse the latest available reference month."""
     if isinstance(window_months, bool) or window_months < 1:
         raise ValueError("window_months must be a positive integer")
-    months = pd.PeriodIndex(counts["month"], freq="M")
-    first_month, last_month = months.min(), months.max()
+    activity = counts.loc[counts["level"].eq("overall")]
+    filing_activity = activity.loc[activity["filings"].gt(0), "month"]
+    if filing_activity.empty:
+        raise ValueError("Activity history contains no filing months")
+    filing_months = pd.PeriodIndex(filing_activity, freq="M")
+    first_filing_month, last_filing_month = filing_months.min(), filing_months.max()
     filing_month = pd.Timestamp(filing_date).to_period("M")
-    reference_month = min(filing_month, last_month + 1)
+    reference_month = min(filing_month, last_filing_month + 1)
     case = pd.DataFrame(
         {
             "dist_code": [str(dist_code)],
@@ -567,8 +571,8 @@ def default_workload(
     )
     return workload | {
         "from_history": (
-            filing_month - window_months >= first_month
-            and filing_month <= last_month + 1
+            filing_month - window_months >= first_filing_month
+            and filing_month <= last_filing_month + 1
         ),
     }
 

@@ -371,7 +371,9 @@ def show_prediction(metadata: dict) -> None:
         if not workload["from_history"]:
             st.caption(
                 "Court activity defaults come from the latest available reference month "
-                f"(up to {metadata['activity_last_month']}); enter current numbers "
+                f"(filings available through {metadata['activity_last_filing_month']}); "
+                "court numbers or designations may have changed since then, so "
+                "the selected court's counts can be stale. Enter current numbers "
                 "if you know them."
             )
 
@@ -397,18 +399,30 @@ def show_prediction(metadata: dict) -> None:
     probabilities = result["probabilities"]
     low, high = result["likely_range"]
     selected_decoding = metadata.get("selected_decoding", "median")
-    columns = st.columns(3)
-    columns[0].metric("Predicted delay band", result["selected_band"])
-    columns[1].metric(
-        "Secondary decoding",
-        result["secondary_band"],
-        "median band" if selected_decoding == "most_likely" else "most likely band",
-        delta_color="off",
-    )
-    columns[2].metric(
-        "Chance of taking over 2 years",
-        f"{result['long_delay_probability']:.0%}",
-    )
+    if result["secondary_band"] != result["selected_band"]:
+        prediction_columns = st.columns(3)
+        prediction_columns[0].metric(
+            "Predicted delay band", result["selected_band"]
+        )
+        prediction_columns[1].metric(
+            "Secondary decoding",
+            result["secondary_band"],
+            "median band" if selected_decoding == "most_likely" else "most likely band",
+            delta_color="off",
+        )
+        prediction_columns[2].metric(
+            "Chance of taking over 2 years",
+            f"{result['long_delay_probability']:.0%}",
+        )
+    else:
+        prediction_columns = st.columns(2)
+        prediction_columns[0].metric(
+            "Predicted delay band", result["selected_band"]
+        )
+        prediction_columns[1].metric(
+            "Chance of taking over 2 years",
+            f"{result['long_delay_probability']:.0%}",
+        )
     st.markdown(
         f"About 80% of the probability falls between **{low}** and **{high}**."
         if low != high

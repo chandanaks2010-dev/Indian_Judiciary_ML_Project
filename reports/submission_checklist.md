@@ -20,10 +20,10 @@ artifact or executed evidence exists; it is not a prediction of marks.
 |---|---:|---|---|
 | Problem formulation, intended user, dataset understanding | 10 | [Technical report](technical_report.md) §1–2 and §10, [feasibility analysis](../docs/Case_Delay_Prediction_Feasibility.md), [data documentation](../data/README.md), notebook 07 introduction | Complete |
 | Data preparation, EDA, leakage-safe design | 15 | Notebooks 01, 02 and 07 §1, including the workload leakage check and case-type exclusion evidence; `src/delay_band/labels.py`; split and workload tests | Complete |
-| Baseline and comparative model development | 20 | Notebook 03: majority and district priors, logistic regression, Random Forest, HistGradientBoosting, ordinal logistic. Notebooks 07–08: feature-set ablation, HistGradientBoosting, LightGBM, and cumulative ordinal HGB | Phase 11 core models complete; extended diagnostics incomplete |
+| Baseline and comparative model development | 20 | Notebook 03: majority and district priors, logistic regression, Random Forest, HistGradientBoosting, ordinal logistic. Notebooks 07–08: feature-set ablation, HistGradientBoosting, LightGBM, and cumulative ordinal HGB | Phase 11 models complete; final search covered only the full track-record feature set, with the ablation gap documented |
 | Tuning and validation strategy | 15 | Notebook 04 (28 configurations, 84 fits), notebook 07 §3–4, and notebook 08 (four 2013–2015 folds, two decodings per configuration, runtime logs). `reports/phase4_cv_results.csv`, `reports/phase10_tuning_results.csv`, `reports/phase11_tuning_results.csv` | Phase 11 selection frozen |
-| Evaluation, visualizations, error analysis, interpretation | 20 | Notebooks 05 and 07 §5–7: bootstrap intervals, per-band metrics, band and threshold confusion matrices, calibration, permutation importance, error tables. Phase 5 and phase 10 CSVs and figures; Phase 11 aggregate lockbox metrics in `phase11_held_out_metrics.csv` | Phase 11 extended diagnostics incomplete; lockbox not rescored |
-| Robustness, ethics, limitations, practical recommendation | 10 | Notebook 06 and notebook 07 §8–9 (temporal, geographic, transfer, decided-only), [technical report](technical_report.md) §8–10 | Complete |
+| Evaluation, visualizations, error analysis, interpretation | 20 | Notebooks 05, 07 and 08; Phase 11 CV/2016 confusion and calibration, per-band metrics, permutation importance, error slices, and learning/validation curves in `phase11_*` CSVs and figures | Phase 11 diagnostics complete on CV/previously viewed 2016 only; lockbox not rescored |
+| Robustness, ethics, limitations, practical recommendation | 10 | Notebook 06 and notebook 07 §8–9; Phase 11 temporal CV/2016 comparison, held-out-district and decided-only checks in `phase11_robustness_diagnostics.csv`; [technical report](technical_report.md) §8–11 | Complete; Phase 11 feature-set selection limitation documented |
 | Code quality, reproducibility, report, presentation/demo | 10 | Executed notebooks, focused leakage/model tests, pinned requirements, [README](../README.md), [report](technical_report.md), [presentation](presentation.pptx), live app | Phase 11 in progress |
 
 ## Expected final submission (guidelines §5)
@@ -50,9 +50,10 @@ artifact or executed evidence exists; it is not a prediction of marks.
   (`reports/phase11_selected_config.json`).
 - [x] One-time January–March 2017 lockbox results, clearly distinguished from
   the previously viewed 2016 secondary evaluation.
-- [ ] Phase 11 per-band confusion/calibration, permutation-importance,
-  error-analysis, and robustness suite (not persisted at the one-time scoring;
-  do not regenerate by rescoring the lockbox).
+- [x] Phase 11 per-band confusion/calibration, permutation-importance,
+  error-analysis, learning/validation curves, and non-lockbox robustness
+  diagnostics (`scripts/phase11_diagnostics.py`; `reports/phase11_*` and
+  `reports/figures/phase11_*`). The 2017 lockbox was not rescored.
 
 ## Project expectations (problem-statements document)
 

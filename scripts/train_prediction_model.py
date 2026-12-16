@@ -88,15 +88,19 @@ def main() -> None:
     model.fit(features, core["band"].astype(str).to_numpy())
 
     priors = build_demo_priors(core)
-    activity_months = pd.PeriodIndex(activity["month"], freq="M")
+    filing_activity = activity.loc[
+        activity["level"].eq("overall") & activity["filings"].gt(0), "month"
+    ]
+    activity_first_filing_month = pd.PeriodIndex(filing_activity, freq="M").min()
+    activity_last_filing_month = pd.PeriodIndex(filing_activity, freq="M").max()
     metadata = {
         **priors,
         "labels": list(BAND_LABELS),
         "training_years": list(CORE_FILING_YEARS),
         "selection_training_years": [2013, 2014, 2015],
         "feature_columns": list(PREDICTION_FEATURE_COLUMNS),
-        "activity_first_month": str(activity_months.min()),
-        "activity_last_month": str(activity_months.max()),
+        "activity_first_filing_month": str(activity_first_filing_month),
+        "activity_last_filing_month": str(activity_last_filing_month),
         "courts": court_options(core),
         "model_family": config["family"],
         "selected_decoding": config["decoding"],

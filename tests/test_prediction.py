@@ -202,6 +202,21 @@ def test_prediction_defaults_to_latest_workload_and_accepts_overrides():
         )
 
 
+def test_future_workload_reference_uses_last_filing_month_not_last_decision_month():
+    data = _filings()
+    data.loc[3, "date_of_decision"] = pd.Timestamp("2015-03-15")
+    counts = monthly_activity_table(data)
+
+    future = default_workload(
+        counts, "01", "1", pd.Timestamp("2030-05-01")
+    )
+
+    assert counts["month"].max() == "2015-03"
+    assert not future["from_history"]
+    assert future["district_filings_prev_12m"] == 4
+    assert future["district_decisions_prev_12m"] == 2
+
+
 @pytest.mark.parametrize(
     ("family", "params"),
     [

@@ -223,8 +223,8 @@
     "district_1y_disposal_rate",
     "court_1y_disposal_rate"
   ],
-  "activity_first_month": "2010-01",
-  "activity_last_month": "2020-02",
+  "activity_first_filing_month": "2010-01",
+  "activity_last_filing_month": "2018-12",
   "courts": {
     "01": [
       {

@@ -583,6 +583,7 @@ def build_deck(figures: dict[str, Path]) -> None:
             "Lockbox ordinal MAE: 1.095 vs 1.048 district and 1.052 majority.",
             "Macro-F1 was higher than the district prior (0.270 vs 0.178); this does not change the primary result.",
             "95% district-cluster bootstrap interval for model accuracy: 0.451-0.577; intervals overlap.",
+            "Selection searched only full track-record features; ablation did not show an accuracy gain.",
             "Scored once. Three-band and binary views are secondary, not replacements for the four-band target.",
         ],
         left=7.65,

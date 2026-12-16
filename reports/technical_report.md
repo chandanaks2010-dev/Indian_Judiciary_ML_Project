@@ -409,13 +409,18 @@ association, not a causal effect.
 ### Use in the app
 
 The app model is refit on all eligible 2013–2016 filings. It shows the
-predicted (median) band, the most likely band, P(>2 years), an 80% band range,
-the district average, and held-out accuracy. For filing dates after 2018, the
-workload defaults to the last 12 months of data and can be overridden.
+selected decoding, the alternate band when it differs, P(>2 years), an 80%
+band range, the district average, and held-out accuracy. Filing activity ends
+in December 2018 even though decision activity continues later. For later
+filing dates, workload defaults to the final observed 12-month filing window
+and can be overridden; these are historical proxies, not current estimates.
 Monitoring follows Section 9: per release, recheck prevalence, ordinal MAE,
 per-band recall, PR-AUC, calibration, the share of unseen courts, and workload
-drift. Full metrics are in `reports/prediction_model_metrics.csv` and
-`reports/phase10_*.csv`.
+drift. The former Phase 10 metrics and filing-count files
+(`reports/prediction_model_metrics.csv` and
+`models/prediction_filing_counts.csv`) are retained as historical artifacts;
+the current app uses `models/prediction_monthly_activity.csv` instead.
+Additional Phase 10 evidence remains in `reports/phase10_*.csv`.
 
 ## 11. Accuracy improvements (Phase 11)
 
@@ -450,6 +455,21 @@ Across the four CV folds it achieved exact accuracy 0.551, macro-F1 0.338,
 ordinal MAE 0.858, and band RMSE 1.399. The corresponding district-prior
 means were 0.356, 0.215, 0.979, and 1.353. Thus the chosen model satisfied
 the pre-specified CV MAE constraint while improving CV exact accuracy.
+The historical district prior was less accurate than the pooled prior in all
+four folds (0.298–0.415 versus 0.461–0.601). These priors use
+median-band decoding of their training probabilities, so the pooled baseline
+is not necessarily the single most frequent class. The result is consistent
+with district-specific historical distributions being less representative
+of later validation cohorts; the local prior should not be assumed to
+outperform the pooled baseline.
+
+The final tuning search covered only the full track-record feature set, so
+feature-set choice was not part of the frozen selection. A separate
+fixed-HistGradientBoosting, median-decoding ablation averaged 0.496 exact
+accuracy with Phase 10 features and 0.483 with the full track-record features.
+Because this ablation was diagnostic rather than part of model selection, it
+does not establish that the additional features improve accuracy; the frozen
+candidate was not changed after the lockbox was observed.
 
 | Evaluation | Model | Accuracy | Within one band | Macro-F1 | Ordinal MAE | RMSE |
 |---|---|---:|---:|---:|---:|---:|
@@ -478,6 +498,30 @@ merged-band results are recorded in `reports/phase11_selected_config.json`
 and `reports/phase11_*.csv`; the executed analysis is
 `notebooks/08_accuracy_improvements.ipynb`. Phase 10 results in Section 10
 remain unchanged.
+
+Supplementary diagnostics were generated without evaluating the 2017
+lockbox again. The pooled 2013–2015 out-of-fold predictions (n=25,130) had
+accuracy 0.551, macro-F1 0.340, ordinal MAE 0.858 and band RMSE 1.399. The
+previously viewed 2016 cohort (n=36,801) had accuracy 0.493, macro-F1 0.269,
+ordinal MAE 1.021 and RMSE 1.568. Per-band confusion counts and calibration,
+2016 error slices, permutation importance, and learning/validation curves
+are saved under `reports/phase11_*` and `reports/figures/phase11_*`.
+
+Two additional robustness checks use non-lockbox data and compare the model
+with district and overall-majority priors trained on the same rows. On a
+random 20% held-out-district split of 2013–2015 (n=9,400 across six districts),
+the model, district prior, and pooled prior all achieved 0.535 accuracy. The
+district prior falls back to the training-set overall distribution for these
+unseen districts. On this split, ordinal MAE was 0.920 for the model and
+0.919 for both priors. Training only on 2013–2015 cases with an observed
+decision and evaluating only decided 2016 cases yielded accuracy 0.613 for
+the model, 0.617 for the district prior, and 0.637 for the pooled prior
+(n=27,971); ordinal MAE was 0.530, 0.477, and 0.483, respectively. These
+priors use median-band decoding and are trained on the same decided-only
+training rows. This is a selected, decided-case population and should not be
+compared directly with the full 2016 cohort. The diagnostics script is
+`scripts/phase11_diagnostics.py`; run it independently, not by repeating the
+one-time lockbox cell.
 
 ## 12. Reproducibility and artifacts
 

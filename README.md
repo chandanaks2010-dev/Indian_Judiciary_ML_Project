@@ -192,6 +192,30 @@ The 3-band and binary figures are secondary views derived from the same
 four-band probabilities; they do not replace the four-band result. The
 following Phase 10 results are retained as historical evidence.
 
+The selected model's supplementary diagnostics use only 2013–2015
+out-of-fold predictions and the previously viewed 2016 cohort: per-band
+confusion and calibration, 2016 error slices, permutation importance,
+learning/validation curves, a decided-only sensitivity, and a held-out-district
+check. They do not rescore the 2017 lockbox. The 2013–2015 pooled CV accuracy
+was 0.551; the 2016 secondary accuracy was 0.493. The held-out-district
+diagnostic reached 0.535 accuracy, and the decided-only 2016 sensitivity
+reached 0.613 on 27,971 cases; the latter is conditional on cases with an
+observed decision and is not comparable to the full 2016 cohort. Matched
+baselines show the model did not lead: held-out-district accuracy was 0.535
+for both district and pooled priors, while decided-only 2016 accuracy was
+0.617 for the district prior and 0.637 for the pooled prior. The per-fold
+CV district prior was also less accurate than the pooled prior (0.298–0.415
+versus 0.461–0.601); local historical class distributions did not reliably
+transfer to later cohorts.
+
+One selection limitation remains: the final tuning search covered only the
+full track-record feature set. A separate fixed-HistGradientBoosting,
+median-decoding ablation averaged 0.496 accuracy with Phase 10 features and
+0.483 with all track-record features. This diagnostic was not part of the
+frozen selection rule and was not used to retune after seeing the lockbox;
+therefore Phase 11 does not establish that the additional track-record
+features improve accuracy.
+
 ### Phase 10 follow-up results (historical)
 
 | Cohort | Model | Accuracy | Within one band | Macro-F1 | Ordinal error ↓ | Long-delay PR-AUC | Precision@10% |
@@ -211,9 +235,11 @@ long-delay threshold flags almost every case on 2016, so it is not a usable
 alert rule. Performance drops from CV to later years. The 2016 cohort was
 already used for the original study, so treat these results as supporting
 evidence, not a new final claim.
-Court number and designation are assumed to be known at filing. For dates
-after 2018, the app defaults workload to the last available 12 months and
-lets the user enter current values.
+Court number and designation are assumed to be known at filing. Filing
+activity ends in December 2018, even though decision activity continues later.
+For later filing dates, the app uses the final observed 12-month filing window
+as its default workload and lets the user enter current values; these defaults
+are historical proxies, not current workload estimates.
 
 ## Main results
 

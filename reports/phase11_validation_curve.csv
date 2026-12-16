@@ -1,0 +1,3 @@
+parameter,num_leaves,mean_accuracy,mean_ordinal_mae
+num_leaves,31,0.5492602578789265,0.8576413827770449
+num_leaves,63,0.5453739908677055,0.8794173111498844

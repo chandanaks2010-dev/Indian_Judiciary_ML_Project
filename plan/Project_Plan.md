@@ -162,7 +162,7 @@ Outputs: [README.md](../README.md), [technical_report.md](../reports/technical_r
 - [x] Replace the app's historical demo with a **Predict delay band** form: predicted (median) band, most likely band, chance of more than two years, 80% band range, district average, and held-out accuracy.
 - [x] Tests for the no-leakage workload window, median decoding, band range, and workload defaults/overrides (`tests/test_prediction.py`).
 
-Outputs: executed [07_prediction_model.ipynb](../notebooks/07_prediction_model.ipynb), `src/delay_band/prediction.py`, `scripts/train_prediction_model.py`, `models/prediction_*`, `reports/prediction_model_metrics.csv`, `reports/phase10_*.csv`, and `reports/figures/phase10_*.png`.
+Outputs: executed [07_prediction_model.ipynb](../notebooks/07_prediction_model.ipynb), `src/delay_band/prediction.py`, `scripts/train_prediction_model.py`, `models/prediction_*`, `reports/prediction_model_metrics.csv`, `reports/phase10_*.csv`, and `reports/figures/phase10_*.png`. The Phase 10 metrics and `models/prediction_filing_counts.csv` are retained as historical artifacts; the current app uses `models/prediction_monthly_activity.csv`.
 
 **Finding:**
 - **2016 vs district prior:** macro-F1 0.255 vs 0.217, ordinal error 1.026 vs 1.057, long-delay PR-AUC 0.406 vs 0.369. Precision@10% is slightly lower (0.519 vs 0.537), as is exact accuracy (0.440 vs 0.496). Bootstrap intervals overlap.
@@ -171,7 +171,7 @@ Outputs: executed [07_prediction_model.ipynb](../notebooks/07_prediction_model.i
 - **Drivers:** court identity dominates importance.
 - **Status:** the 2016 cohort was already used, so this is supporting rather than final evidence.
 
-## Phase 11: Accuracy improvements (in progress)
+## Phase 11: Accuracy improvements (implemented; selection limitation documented)
 
 Detailed, pre-specified plan: [Phase11_Accuracy_Improvement_Plan.md](Phase11_Accuracy_Improvement_Plan.md). It covers the decoding choice, leakage-safe court track-record features, 2013-2015 CV, LightGBM and ordinal models, merged-band views, RMSE in bands, and a one-time untouched Jan-Mar 2017 lockbox test.
 
@@ -180,9 +180,9 @@ Detailed, pre-specified plan: [Phase11_Accuracy_Improvement_Plan.md](Phase11_Acc
 - [x] Run notebook 08 selection CV and freeze the selected configuration before scoring the lockbox.
 - [x] Score 2016 and the untouched January-March 2017 lockbox once; record metrics and uncertainty without further tuning.
 - [x] Complete Phase 11 report, README, checklist, presentation, screenshots, and app artifact regeneration from saved results.
-- [ ] Complete the planned per-band/error-analysis/robustness diagnostics; these outputs were not persisted during one-time scoring and the lockbox must not be rescored.
+- [x] Generate per-band confusion/calibration, 2016 error slices, permutation importance, learning/validation curves, and held-out-district/decided-only diagnostics from CV and previously viewed 2016 data; do not rescore the lockbox.
 
-**Current status:** the 2017 lockbox was scored once after CV selection was frozen. The selected model exceeded 50% exact accuracy but trailed both simple priors on exact accuracy and ordinal error; the report records this without further tuning. Documentation, app artifacts, screenshots, and the 13-slide presentation have been regenerated. The additional Phase 11 diagnostic suite remains incomplete as recorded in the detailed plan. Phase 10 results and report Section 10 remain unchanged.
+**Current status:** the 2017 lockbox was scored once after CV selection was frozen. The selected model exceeded 50% exact accuracy but trailed both simple priors on exact accuracy and ordinal error; the report records this without further tuning. CV/2016 diagnostics and the 13-slide presentation are generated. Final tuning searched only the full track-record feature set; a separate fixed-model ablation favored Phase 10 features, so Phase 11 does not establish an accuracy gain from the added features. This limitation is documented and did not trigger post-lockbox retuning. Phase 10 results and report Section 10 remain unchanged.
 
 ## Risks and fallbacks
 
