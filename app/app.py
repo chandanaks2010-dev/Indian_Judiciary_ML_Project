@@ -463,7 +463,7 @@ def show_prediction(metadata: dict) -> None:
 
 def main() -> None:
     st.set_page_config(
-        page_title="Karnataka s.138 Case Delay Prediction Dashboard",
+        page_title="Karnataka Cheque Bounce Case Delay Predictor",
         layout="wide",
     )
     require_files(
@@ -488,7 +488,7 @@ def main() -> None:
     metadata = load_metadata(str(METADATA_PATH))
     prediction_metadata = load_metadata(str(PREDICTION_METADATA_PATH))
 
-    st.title("Karnataka s.138 Case Delay Prediction Dashboard")
+    st.title("Karnataka Cheque Bounce Case Delay Predictor")
     st.info(
         "Predictions are estimates from historical 2013–2016 Karnataka data with "
         "modest accuracy. Use them for research and planning context, not legal "
