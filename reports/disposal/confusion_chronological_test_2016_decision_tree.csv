@@ -1,0 +1,16 @@
+,acquitted,allowed,closed,committed,compromise,convicted,dismissed,disposed-otherwise,other,procedural,referred to lok adalat,reject,settled,transferred,withdrawn
+acquitted,293,1,0,4,36,0,0,3,16,0,44,1,3,63,12
+allowed,38,558,13,196,11,0,0,7,169,6,0,1,0,10,1
+closed,207,455,5746,84,139,0,263,235,2397,15,27,2,9,30,11
+committed,160,0,0,195,0,0,0,0,0,0,0,0,0,1,0
+compromise,503,1,215,12,63,0,16,1,13,0,29,13,11,285,2
+convicted,305,1,0,18,65,0,0,1,3,0,106,1,5,84,6
+dismissed,934,71,270,235,335,0,11,26,164,42,269,18,33,256,8
+disposed-otherwise,187,7,21,2,28,0,0,61,55,2,74,1,2,4,5
+other,96,1,14,5,4,0,0,100,1960,12,103,0,0,3,0
+procedural,2,46,254,26,1,0,11,4,491,608,5,0,0,6,1
+referred to lok adalat,1339,9,175,73,192,0,8,1,14,2,1018,27,50,551,55
+reject,35,0,89,0,4,0,4,1,4,11,63,26,2,492,0
+settled,162,1,3,0,20,0,1,0,8,5,95,6,49,16,1
+transferred,1169,0,245,6,31,0,4,2,136,0,734,5,4,230,8
+withdrawn,254,0,7,5,40,0,0,4,30,2,12,3,6,13,32

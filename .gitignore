@@ -1,5 +1,6 @@
 data/*
 !data/ni138_karnataka.csv
+!data/ni138_disposal.csv
 !data/README.md
 __pycache__/
 .ipynb_checkpoints/

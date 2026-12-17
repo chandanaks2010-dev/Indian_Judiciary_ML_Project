@@ -1,0 +1,34 @@
+disp_name_s,all_rows,eligible_rows,insufficient
+disposition var missing,64289,16753,False
+closed,37893,29746,False
+procedural,27548,3314,False
+dismissed,19456,14460,False
+transferred,19189,13332,False
+referred to lok adalat,15116,7543,False
+other,14517,10230,False
+compromise,7716,7545,False
+allowed,5406,4264,False
+disposed-otherwise,4939,1587,False
+convicted,4157,2567,False
+withdrawn,4047,3345,False
+reject,3844,3151,False
+acquitted,3609,2424,False
+settled,1939,1012,False
+committed,1610,1325,False
+abated,438,284,True
+disposed,433,419,True
+compounded,349,119,True
+plea bargaining,134,54,True
+probation,119,25,True
+decided,72,27,True
+converted,68,67,True
+ex-parte,44,41,True
+plead guilty,43,39,True
+judgement,19,18,True
+bail refused,14,2,True
+partly decreed,9,8,True
+died,6,4,True
+quash,1,1,True
+fine,1,1,True
+remanded,1,1,True
+258 crpc,1,1,True

@@ -1,6 +1,20 @@
-# Karnataka Judiciary Case-Delay Bands
+# Indian Judiciary Case Analysis and Prediction Using Supervised Machine Learning: Case Delay and Disposal Category Classification
 
-## Project question
+The project has two independent modules over Karnataka NI Act s.138 cases from
+the Development Data Lab (DDL) judicial data:
+
+1. **Case Delay Prediction** (original module, unchanged): four ordered
+   delay bands. Described in the sections below.
+2. **Case Disposal Category Prediction** (new): 15-class classification of the
+   recorded disposal category. See [Case disposal category prediction](#case-disposal-category-prediction).
+
+Both modules are shown on the single page of the Streamlit app
+(`streamlit run app\app.py`) with one shared input form and a single Predict
+button that runs both models (case type is used by the disposal model only).
+Results appear in tabs: Summary, Delay band, Disposal outcome, Historical
+context, Reliability, and About & limitations.
+
+## Project question (delay module)
 
 Can filing-time information help classify the eventual delay band of eligible
 Karnataka district-court Negotiable Instruments Act s.138 cases? The target has
@@ -255,7 +269,115 @@ See the [technical report](reports/technical_report.md) and
 [project plan](plan/Project_Plan.md) for the full methods, tuning evidence,
 error analysis, robustness results, and recommendation.
 
+## Case disposal category prediction
+
+**Objective.** Predict the recorded disposal category of an NI s.138 case at
+filing time. Code: `src/disposal_category/`; scripts: `scripts/audit_disposal_dataset.py`,
+`scripts/export_ni138_disposal.py`, `scripts/train_disposal_model.py`; tests:
+`tests/test_disposal.py`. The delay code is not modified.
+
+**Dataset audit** ([reports/disposal/dataset_audit.md](reports/disposal/dataset_audit.md)).
+`disp_name`, `purpose_name`, `date_of_filing` and `date_of_decision` exist only in
+the intermediate DDL Parquet (`karnataka_labeled.parquet`), not in the tracked
+`data/ni138_karnataka.csv`. The NI s.138 subset has 237,027 rows, no duplicates, and
+26 columns. `disp_name` is a numeric code whose meaning changes by year: 42 codes
+decode to 33 labels via DDL `disp_name_key.csv` (join on year + code).
+`purpose_name` has 1,400 codes (526 labels) and 1,735 missing values.
+
+**Target.** The decoded `disp_name` label, for eligible cases (filed with at
+least 3 years of follow-up, valid dates) with a recorded disposition. Excluded: the
+`disposition var missing` placeholder (pending cases, 99.8% without decision date)
+and 17 labels with fewer than 500 eligible rows (abated, compounded,
+plea bargaining, probation, etc.), which are dropped and **not merged**. No legally
+different categories were combined. The result is 105,845 cases and 15 classes
+([class distribution](reports/disposal/class_distribution.csv)): closed (28.1%),
+dismissed, transferred, other, compromise, referred to lok adalat, allowed,
+withdrawn, procedural, reject, convicted, acquitted, disposed-otherwise, committed,
+settled. Several (closed, other, procedural, transferred) are administrative rather
+than merits outcomes, and compromise/settled overlap in meaning.
+
+**Features and cutoff.** The prediction cutoff is case filing. Inputs: district,
+court number, court type (judge position), case type, filing month and year.
+Excluded: `disp_name`, `purpose_name` (the latest stage of the case), decision and
+listing dates, `delay_days`/`band`, `cino`. The delay module treats case type as
+possibly post-filing information (cases are re-registered after cognizance), so
+the disposal model's case-type feature has that same caveat. A later cutoff (for
+example after the first hearing) is not supported: the data only has first, last
+and next listing dates and the final purpose.
+
+**Methodology.** One-hot encoding (rare categories grouped, unseen values handled),
+median/constant imputation, fixed seed 42, class weights for imbalance (SMOTE not
+used: with only a few categorical filing-time features, synthetic minority rows
+would be arbitrary combinations of categories). Untuned fixed hyperparameters for
+Decision Tree, Random Forest and LightGBM, plus a majority-class baseline. Two
+protocols: a stratified random 80/20 split, and a chronological one (fit on
+filings up to 2014, validate on 2015 to **select by macro F1**, refit up to 2015 and
+report on 2016). The saved model is the selected one refit on filings up to 2015.
+
+**Results** (actual values from `reports/disposal/model_comparison.csv`):
+
+| Split | Model | Accuracy | Macro F1 | Weighted F1 |
+|---|---|---:|---:|---:|
+| Chronological 2016 | Decision Tree | 0.392 | 0.246 | 0.398 |
+| Chronological 2016 | Random Forest | 0.442 | 0.271 | 0.435 |
+| Chronological 2016 | **LightGBM (selected)** | 0.458 | 0.296 | 0.451 |
+| Chronological 2016 | Majority baseline | 0.347 | 0.034 | 0.179 |
+| Stratified random | Decision Tree | 0.383 | 0.332 | 0.401 |
+| Stratified random | Random Forest | 0.469 | 0.393 | 0.472 |
+| Stratified random | LightGBM | 0.485 | 0.413 | 0.492 |
+| Stratified random | Majority baseline | 0.281 | 0.029 | 0.123 |
+
+LightGBM had the best validation macro F1 (0.315 vs 0.276 and 0.255) and is
+selected. Precision, recall, confusion matrices (CSV and PNG) and per-class
+classification reports for all models are in `reports/disposal/`; the saved model,
+preprocessing, feature list, class labels, metrics, confusion matrix and training
+configuration are in `models/disposal/`.
+
+**Interpretation.** The model clearly beats the baseline but is weak (macro F1
+0.30). The stratified split is much more optimistic than the chronological one,
+so the chronological result is the honest estimate. Recall is reasonable for
+`closed`, `other`, `allowed`, `committed` and `procedural`, which likely
+reflect court- and period-specific recording practice, but near zero for
+`reject`, `convicted`, `dismissed` and `compromise`. Feature importance is spread over
+district, filing month, court number and year, which supports the view that the
+model learns recording patterns more than case merits. Probabilities are not
+calibrated. This module cannot be used for legal advice or to predict real outcomes.
+
+**Reproduce.**
+
+```powershell
+python scripts\audit_disposal_dataset.py   # needs DDL Parquet + keys_csv
+python scripts\export_ni138_disposal.py    # writes data\ni138_disposal.csv
+python scripts\train_disposal_model.py     # trains, compares, saves
+python -m pytest
+streamlit run app\app.py
+```
+
+The two data scripts default to `~\Downloads\ddl_justice_data\`; pass the Parquet
+and key paths as arguments to override them. `data/ni138_disposal.csv` contains
+only filing-time attributes and the decoded label.
+
+### Comparison of the two modules
+
+| | Delay | Disposal |
+|---|---|---|
+| Target | 4 ordered delay bands | 15 unordered disposal categories |
+| Features | district, court, designation, filing date, court activity | district, court no., court type, case type, filing month/year |
+| Main model | LightGBM | LightGBM |
+| Evaluation | 2016: accuracy 0.493 (LightGBM, secondary), macro F1 0.269 | 2016: accuracy 0.458, macro F1 0.296 |
+| Baseline | district prior: macro F1 0.170 | majority class: macro F1 0.034 |
+
+The numbers are not directly comparable (different class counts and baselines).
+Screenshots: delay [prediction](reports/screenshots/prediction_result.png) and
+[dashboard](reports/screenshots/dashboard_overview.png); disposal
+![Disposal module](reports/screenshots/disposal_prediction.png)
+
 ## Key limitations and safe use
+
+- Disposal module: weak filing-time signal, noisy and partly administrative labels,
+  the pending cases are excluded (so it only describes cases that reached a
+  recorded disposition), rare outcomes (e.g. compounded) are dropped, and recorded
+  labels depend on court practice and period.
 
 - The data cover cases filed in 2010–2018; the core modelling cohort is
   2013–2016. Historical performance does not establish current performance.
