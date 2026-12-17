@@ -653,7 +653,6 @@ def show_inputs(metadata: dict) -> tuple[dict, dict, dict] | None:
 
 def show_delay_tab(metadata: dict, result: dict, delay_inputs: dict) -> None:
     district_code = delay_inputs["dist_code"]
-    filing_date = delay_inputs["filing_date"]
     low, high = result["likely_range"]
     merged = result["merged_band_probabilities"]["3-band"].iloc[0]
     columns = st.columns(2)

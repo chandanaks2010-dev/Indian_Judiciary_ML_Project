@@ -1,5 +1,0 @@
-measure,value,rows,suppressed
-ended_early_predictions_<=1y,0.9749855562450517,46733.0,False
-verdict_predictions_>2y,,,True
-directional_agreement_among_early_or_verdict,,,True
-directional_disagreement_among_early_or_verdict,,,True

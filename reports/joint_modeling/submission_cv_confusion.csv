@@ -1,0 +1,42 @@
+task,actual,predicted,count
+delay,1: <=1y,1: <=1y,21286
+delay,1: <=1y,2: 1-2y,5914
+delay,1: <=1y,3: 2-3y,1275
+delay,1: <=1y,4: >3y,416
+delay,2: 1-2y,1: <=1y,6192
+delay,2: 1-2y,2: 1-2y,2466
+delay,2: 1-2y,3: 2-3y,528
+delay,2: 1-2y,4: >3y,451
+delay,3: 2-3y,1: <=1y,4335
+delay,3: 2-3y,2: 1-2y,1187
+delay,3: 2-3y,3: 2-3y,435
+delay,3: 2-3y,4: >3y,148
+delay,4: >3y,1: <=1y,6096
+delay,4: >3y,2: 1-2y,2508
+delay,4: >3y,3: 2-3y,1122
+delay,4: >3y,4: >3y,524
+disposal,Verdict,Verdict,0
+disposal,Verdict,Settled,0
+disposal,Verdict,Ended early,1699
+disposal,Verdict,Moved elsewhere,36
+disposal,Verdict,Other,163
+disposal,Settled,Verdict,0
+disposal,Settled,Settled,0
+disposal,Settled,Ended early,7192
+disposal,Settled,Moved elsewhere,81
+disposal,Settled,Other,1050
+disposal,Ended early,Verdict,0
+disposal,Ended early,Settled,0
+disposal,Ended early,Ended early,20141
+disposal,Ended early,Moved elsewhere,379
+disposal,Ended early,Other,1723
+disposal,Moved elsewhere,Verdict,0
+disposal,Moved elsewhere,Settled,0
+disposal,Moved elsewhere,Ended early,7815
+disposal,Moved elsewhere,Moved elsewhere,765
+disposal,Moved elsewhere,Other,439
+disposal,Other,Verdict,0
+disposal,Other,Settled,0
+disposal,Other,Ended early,4470
+disposal,Other,Moved elsewhere,225
+disposal,Other,Other,3148

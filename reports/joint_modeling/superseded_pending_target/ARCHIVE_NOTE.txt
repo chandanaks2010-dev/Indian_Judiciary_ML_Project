@@ -1,5 +1,0 @@
-These CV results and selection are invalid for disposal modeling: pending
-cases and unrecognized recorded outcomes were incorrectly assigned to Other.
-They are retained for audit only and must not be used for selection or claims.
-The previously interrupted 2016 evaluation has no persisted result; whether it
-started remains unknown. Archiving this selection does not authorize rescoring.

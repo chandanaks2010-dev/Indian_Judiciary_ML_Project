@@ -6,7 +6,7 @@ from sklearn.tree import DecisionTreeClassifier
 from disposal_category.config import FEATURES, FORBIDDEN_FEATURES, MODELS_DIR, NUMERIC_FEATURES
 from disposal_category.data import select_modelling_cohort
 from disposal_category.features import build_feature_frame, build_model_pipeline
-from disposal_category.prediction import PIPELINE_FILE, load_artifacts, predict_disposal
+from disposal_category.prediction import load_artifacts, predict_disposal
 from shared_features import (
     DISPOSAL_GROUP_LABELS,
     build_shared_activity,

@@ -12,7 +12,7 @@
 
 **1. Download (manual, 14 Dec 2026).** From the DDL "Data download" folder (Dropbox, linked from the dataset page) I downloaded `cases.tar.gz` (nine yearly files `cases_2010.csv` to `cases_2018.csv`, one row per case across all Indian states, about 16 GB uncompressed), `acts_sections.tar.gz` (act and section per case, 3.6 GB uncompressed), and `keys/keys.tar.gz` (code-to-name lookup tables). Access was through a browser; no CAPTCHA or access control was bypassed. The files are not in this repository.
 
-**2. Identify Karnataka** with `scripts/check_state_codes.py`. DDL's `state_code` is numeric, so it was matched against the two-letter state prefix of the court case number (`cino`) in the 2018 file. `state_code` `03` corresponds to prefix `KA` (1,101,515 cases in 2018).
+**2. Identify Karnataka.** DDL's numeric `state_code` was matched against the two-letter state prefix of the court case number (`cino`) in the 2018 file. `state_code` `03` corresponds to prefix `KA` (1,101,515 cases in 2018).
 
 **3. Extract Karnataka cases** with `scripts/extract_karnataka.py`. The archive is streamed in chunks and only `state_code == "03"` rows are kept: **8,125,126 cases** (2010-2018, 30 districts, no duplicate `ddl_case_id`). Party and advocate gender columns are not kept. Dates are parsed to datetimes; impossible values (for example year 5015) become empty.
 
@@ -29,7 +29,7 @@
 
 Result: 8,125,126 Karnataka cases -> 237,027 s.138 cases -> **123,709 eligible** -> 103,833 in the 2013-2016 core period.
 
-To reproduce, download the three DDL files and run the scripts from the project root in the order above (the first script is optional; its result, `03`, is hard-coded in the others). `extract_karnataka.py` takes the path of `cases.tar.gz` as an argument (default `~/Downloads/cases.tar.gz`); `extract_karnataka_acts.py` and `build_labels.py` expect `data/acts_sections.tar.gz` and the unpacked keys in `data/keys_csv/`.
+To reproduce, download the three DDL files and run the extraction, labeling, and export scripts from the project root in the order above. The verified state code `03` is hard-coded in the extraction scripts. `extract_karnataka.py` takes the path of `cases.tar.gz` as an argument (default `~/Downloads/cases.tar.gz`); `extract_karnataka_acts.py` and `build_labels.py` expect `data/acts_sections.tar.gz` and the unpacked keys in `data/keys_csv/`.
 
 ## Local Phase 2 data
 
@@ -43,6 +43,11 @@ The transfer CSV contains row-level inputs and labels for local evaluation only;
 
 ## Columns
 
+The roles below describe the source file. In the current joint models,
+case-type fields are used only for cohort filtering and are **not features**;
+decision and outcome fields are never direct model inputs. Workload features
+use only strictly earlier event months and fully observable older cohorts.
+
 Read the code columns as strings (for example `pandas.read_csv(..., dtype={"ddl_case_id": str, "dist_code": str, "court_no": str, "type_name": str})`); `dist_code` and `court_no` have leading zeros (`01`), which pandas would otherwise drop.
 
 | Column | Type | Role | Description |
@@ -52,8 +57,8 @@ Read the code columns as strings (for example `pandas.read_csv(..., dtype={"ddl_
 | `district_name` | string | Feature | District name decoded from `dist_code` (for example `BELAGAVI`, `BENGALURU`). Same information as `dist_code`; use one of them. |
 | `court_no` | string | Feature | Court number within the district (34 distinct values). Only unique together with `dist_code`. May be assigned after filing in some courts; check before use. |
 | `judge_position` | string | Feature (check) | Designation of the presiding judge's court, for example `principal civil judge` (23 values). The court may have changed after filing, so confirm it is known at filing. |
-| `type_name` | string | Feature | Numeric case-type code (128 values). The code meaning changes by year, so use together with `type_name_s`. |
-| `type_name_s` | string | Feature | Case-type label for that year, for example `c.c.`, `p.c.r.`, `crl.a` (32 values). |
+| `type_name` | string | Audit only | Numeric case-type code (128 values). Its meaning changes by year; excluded from predictors. |
+| `type_name_s` | string | Cohort filter, not a feature | Case-type label for that year, for example `c.c.`, `p.c.r.`, `crl.a` (32 values). |
 | `date_of_filing` | datetime | Feature source and label anchor | Filing date, 2010-01-01 to 2018-12-31. Use only to derive filing month, filing year and for chronological splits. |
 | `date_of_decision` | datetime | **Label source, not a feature** | Raw decision date from eCourts. Empty (64,172 rows) when there is none, so possibly still pending. Contains impossible values (before filing, or after the observation cutoff); see `bad_decision_date`. |
 | `delay_days` | float | **Label source, not a feature** | Days from filing to decision, computed only from valid decision dates (on or after filing and on or before 2020-02-29). Empty (64,716 rows) when the decision date is missing or invalid. |
@@ -66,7 +71,7 @@ Read the code columns as strings (for example `pandas.read_csv(..., dtype={"ddl_
 - **Filter first:** `df = df[df.eligible]`. For ineligible rows, `band` is still filled in, but it is **not a valid label**: recent filings that have simply not been decided yet end up in `4: >3y`.
 - **Core period:** 2013-2016 filings (103,833 eligible rows), because earlier years have few cases and later years have an incomplete follow-up window.
 - **Pending assumption:** a missing decision date is treated as "still pending at the cutoff". This is not verified; run a sensitivity check without those cases (they are about 61% of the eligible `4: >3y` rows).
-- **Leakage:** `date_of_decision`, `delay_days` and `band` come from after filing. Never use them, or anything derived from them, as inputs.
+- **Leakage:** a case's own `date_of_decision`, `delay_days` and `band` are never inputs. Aggregate historical activity may use earlier decisions only under the month-strict, fully observed-cohort rules.
 - **Cutoff:** 2020-02-29 is inferred from the month decision counts drop sharply (COVID), not from DDL documentation.
 - **Approximate flag:** the s.138 flag comes from regex matching of free-text act/section fields, so some cases are missed or misclassified.
 - **Manual flag audit:** a reproducible random sample of 50 flagged cases (`random_state=42`) from `data/raw/ni138_karnataka_full.csv` was checked against decoded act/section text on 15 Dec 2026. All 50 visibly supported NI Act s.138 (100% observed precision in this sample). This positive-only sample does not estimate recall or rule out false negatives; the flag remains approximate.
