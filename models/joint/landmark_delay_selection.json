@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "landmark_days": 90,
+  "selection_rule": "highest median-decoding pooled CV macro F1 among B/C; require a >=2-point gain and improvement in >=80% of folds",
+  "selected_candidate": "C_plus_landmark_workload",
+  "feature_columns": [
+    "dist_code",
+    "court",
+    "judge_position",
+    "filing_month",
+    "filing_year",
+    "district_filings_prev_12m",
+    "court_filings_prev_12m",
+    "district_decisions_prev_12m",
+    "court_decisions_prev_12m",
+    "district_pending_at_filing",
+    "court_pending_at_filing",
+    "district_1y_disposal_rate",
+    "court_1y_disposal_rate",
+    "listed_by_landmark",
+    "days_to_first_listing",
+    "district_filings_prev_12m_at_landmark",
+    "court_filings_prev_12m_at_landmark",
+    "district_decisions_prev_12m_at_landmark",
+    "court_decisions_prev_12m_at_landmark",
+    "district_pending_at_filing_at_landmark",
+    "court_pending_at_filing_at_landmark",
+    "district_1y_disposal_rate_at_landmark",
+    "court_1y_disposal_rate_at_landmark"
+  ],
+  "cv_validation_years": [
+    2013,
+    2014,
+    2015
+  ],
+  "selected_metrics": {
+    "accuracy": 0.3514441342060694,
+    "macro_f1": 0.3456270147878811,
+    "within_one_band": 0.7507666956561542,
+    "ordinal_mae": 0.950176225568728
+  },
+  "filing_time_metrics": {
+    "accuracy": 0.3190827115851146,
+    "macro_f1": 0.3191166408669624,
+    "within_one_band": 0.7245159518469355,
+    "ordinal_mae": 1.0125188813109351
+  },
+  "majority_prior_metrics": {
+    "accuracy": 0.2205565981599304,
+    "macro_f1": 0.0903508278487183,
+    "within_one_band": 0.7654140156543232,
+    "ordinal_mae": 1.0140293861857463
+  },
+  "improvement_vs_filing_time": {
+    "accuracy": 0.032361422620954816,
+    "macro_f1": 0.026510373920918706
+  },
+  "fold_consistency": {
+    "folds": 9,
+    "minimum_wins_required": 8,
+    "accuracy_wins": 6,
+    "macro_f1_wins": 8
+  },
+  "lockbox_2017_q1_labels_used": false,
+  "secondary_2016_scored": false
+}

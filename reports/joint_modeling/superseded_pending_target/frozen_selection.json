@@ -1,0 +1,41 @@
+{
+  "selection_rule": "highest mean expanding-quarter CV macro F1; ties use candidate name",
+  "delay_candidate": "lightgbm",
+  "disposal_candidate": "random_forest",
+  "delay_cv_summary": [
+    {
+      "candidate": "lightgbm",
+      "mean_cv_macro_f1": 0.19691263544591187,
+      "mean_cv_accuracy": 0.5329567037494988
+    },
+    {
+      "candidate": "hist_gradient_boosting",
+      "mean_cv_macro_f1": 0.1862497758407064,
+      "mean_cv_accuracy": 0.5304572475481526
+    }
+  ],
+  "disposal_cv_summary": [
+    {
+      "candidate": "random_forest",
+      "mean_cv_macro_f1": 0.2148462903439218,
+      "mean_cv_accuracy": 0.4611366633409604
+    },
+    {
+      "candidate": "lightgbm",
+      "mean_cv_macro_f1": 0.2010212894449545,
+      "mean_cv_accuracy": 0.45688244110161835
+    },
+    {
+      "candidate": "decision_tree",
+      "mean_cv_macro_f1": 0.17309861428318818,
+      "mean_cv_accuracy": 0.43578447096085715
+    }
+  ],
+  "cv_validation_years": [
+    2013,
+    2014,
+    2015
+  ],
+  "secondary_test_year": 2016,
+  "lockbox_2017_q1_labels_used": false
+}

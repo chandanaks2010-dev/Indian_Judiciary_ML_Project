@@ -1,6 +1,7 @@
 import pandas as pd
 
 from .config import DATA_PATH, MIN_CLASS_ROWS, NO_DISPOSITION_LABEL, TARGET_COLUMN
+from shared_features import select_shared_cohort
 
 
 def load_disposal_data(path=DATA_PATH) -> pd.DataFrame:
@@ -22,11 +23,10 @@ def select_modelling_cohort(data: pd.DataFrame, min_rows: int = MIN_CLASS_ROWS):
     Returns (cohort, class_counts_before_filter, dropped_rare_labels). Rare labels are
     dropped, never merged into legally different categories.
     """
-    recorded = data.loc[
-        data["eligible"]
-        & ~data["bad_decision_date"]
-        & data[TARGET_COLUMN].notna()
-        & data[TARGET_COLUMN].ne(NO_DISPOSITION_LABEL)
+    shared = select_shared_cohort(data)
+    recorded = shared.loc[
+        shared[TARGET_COLUMN].notna()
+        & shared[TARGET_COLUMN].ne(NO_DISPOSITION_LABEL)
     ]
     counts = recorded[TARGET_COLUMN].value_counts()
     kept = counts[counts >= min_rows].index

@@ -1,0 +1,50 @@
+{
+  "selection_rule": "highest mean expanding-quarter CV macro F1; ties use candidate name",
+  "delay_candidate": "lightgbm",
+  "disposal_candidate": "random_forest",
+  "delay_cv_summary": [
+    {
+      "candidate": "lightgbm",
+      "mean_cv_macro_f1": 0.253264806874528,
+      "mean_cv_accuracy": 0.45267996048572
+    },
+    {
+      "candidate": "hist_gradient_boosting",
+      "mean_cv_macro_f1": 0.25081433980013507,
+      "mean_cv_accuracy": 0.46153943681638065
+    },
+    {
+      "candidate": "cumulative_ordinal_hgb",
+      "mean_cv_macro_f1": 0.24928545329962315,
+      "mean_cv_accuracy": 0.45550586196403475
+    }
+  ],
+  "disposal_cv_summary": [
+    {
+      "candidate": "random_forest",
+      "mean_cv_macro_f1": 0.24308123504346232,
+      "mean_cv_accuracy": 0.48828334544446644
+    },
+    {
+      "candidate": "decision_tree",
+      "mean_cv_macro_f1": 0.22050448775155593,
+      "mean_cv_accuracy": 0.4807326014531594
+    },
+    {
+      "candidate": "lightgbm",
+      "mean_cv_macro_f1": 0.2101013911216602,
+      "mean_cv_accuracy": 0.4752239094564352
+    }
+  ],
+  "cv_validation_years": [
+    2013,
+    2014,
+    2015
+  ],
+  "secondary_test_year": 2016,
+  "secondary_2016_start_marker_version": 1,
+  "target_protocol_version": 2,
+  "delay_decoding": "median",
+  "candidate_set_version": 2,
+  "lockbox_2017_q1_labels_used": false
+}

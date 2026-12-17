@@ -32,6 +32,11 @@ model achieves 0.523 exact accuracy on the one-time 2017 Q1 lockbox, but does
 not beat the district or majority prior on exact accuracy or ordinal error.
 This result does not establish a reliable individual-case prediction benefit.
 
+After that one-time evaluation, a separate joint delay/disposal refit was
+specified as exploratory post-lockbox work. It uses only expanding-quarter
+cross-validation in 2013–2015 for selection and a previously viewed 2016
+secondary check. It does not revise or rescore the 2017 lockbox.
+
 ## 1. Problem and intended use
 
 The research question is: **At filing, can verified filing-time fields help
@@ -539,11 +544,132 @@ Primary analysis notebooks:
 - `notebooks/exploratory_binary_long_delay.ipynb` (supplementary)
 
 Detailed CSV evidence is under `reports/` (Phase 3–6 metrics, confusion,
-calibration, errors, and robustness). Refit the app model and regenerate its
-artifacts with `python scripts/train_prediction_model.py`; this does not
-recompute Phase 11 evaluations. Do not rerun notebook 08's lockbox cell. The
-prediction logic and no-leakage activity rule are tested in
-`tests/test_prediction.py`.
+calibration, errors, and robustness). Refit both current app models together
+with `python scripts/train_joint_models.py`; it does not recompute or rescore
+the 2017 Q1 lockbox. Do not rerun notebook 08's lockbox cell. The prediction
+logic and no-leakage activity rule are tested in `tests/test_prediction.py`.
+
+## 13. Joint post-lockbox modeling update (exploratory)
+
+The two tasks now use one shared eligible, valid 2013–2016 s.138 cohort and the
+same filing-time feature builder in `src/shared_features.py`. The cohort helper
+drops M.V.C., G&W.C., O.S., Ex., Crl.A., Crl.Misc., CR, and CMC case types
+including spelling variants. The disposal target additionally excludes
+pending/no-disposition rows and the 17 rare labels in the original dataset
+audit; the delay target retains
+eligible pending cases as its longest-delay band. Case type is excluded from
+both tasks because P.C.R. cases may be re-registered as C.C. after cognizance.
+
+Both feature matrices contain district, court, court designation, filing
+month/year, and the same month-strict district/court filing, decision, pending
+caseload, and one-year disposal-rate history. Decision dates, purpose,
+hearing/listing dates, outcome labels, identifiers, and case type are forbidden
+inputs. Track-record features only count events dated before the filing month.
+
+The primary disposal target is five pre-specified groups: Verdict, Settled,
+Ended early, Moved elsewhere, and Other. The 15 previously modelled labels are
+retained as a secondary detail view. Primary group and detailed probabilities,
+as well as delay probabilities, are isotonic calibrated within each outer CV
+training set using three chronological `TimeSeriesSplit` folds. Selection uses
+the fixed rule **highest mean
+expanding-quarter CV macro F1**, with candidate-name tie-breaks. Both tasks use
+the same expanding-quarter folds within 2013–2015, district-prior and
+majority-prior baselines, per-class recall, calibration tables, and
+district-cluster bootstrap intervals. Paired out-of-fold predictions check
+whether Ended early aligns with a <=1-year delay and Verdict with a >2-year
+delay; the report also records the share of those predictions that disagree
+with those directional expectations.
+
+The prior 2016 attempt status is unknown, so the current trainer uses CV-only
+selection and refits the app bundle without scoring 2016. The 2017 Q1 lockbox
+labels are not used for fitting, evaluation, or scoring. These are
+exploratory post-lockbox changes, not a new delay-model headline or an
+independent later test. The earlier lockbox result remains unchanged: the original model trailed
+the district prior on exact accuracy (0.523 vs 0.536) and ordinal MAE (1.095 vs
+1.048).
+
+The original joint CV results and selection were invalid because pending and
+rare outcomes were mapped to Other. They are archived under
+`reports/joint_modeling/superseded_pending_target/` and must not be used as
+evidence. The corrected target and selection rule were fixed before the new
+CV run, but this remains exploratory post-results work. The previous
+case-type model's 0.458 accuracy was measured on 2016, so cohort, input, and
+evaluation-period changes prevent a direct comparison or causal attribution.
+The corrected delay selection uses macro F1 and median decoding, unlike the
+previous Phase 11 rule; ordinal quality is reported separately.
+Corrected pooled CV five-group disposal accuracy is 0.488 and macro F1 is
+0.244, versus 0.474 and 0.254 for the district prior. Detailed-label accuracy
+is 0.279 and macro F1 is 0.146. The selected delay model's pooled accuracy is
+0.450 and macro F1 is 0.261; the majority prior's accuracy is 0.457. Of
+predicted Ended early cases, 65.3% are predicted to take at most one year;
+Verdict and combined disagreement results are suppressed for small cells.
+The interrupted joint 2016 run produced no saved report and whether it began
+scoring is unknown. The joint model was not rescored on 2016; the app models
+were refit using 2013–2016, not evaluated on those training rows.
+
+Generated evidence is under `reports/joint_modeling/`: fold scores,
+selected out-of-fold scores, per-class recall,
+calibration curves, district-bootstrap intervals, and cross-task consistency.
+Both legacy training entry points delegate to the joint trainer so the app
+models cannot be intentionally refit independently. The single
+`models/joint/model_metadata.json` manifest identifies the shared cohort,
+features, selection rule, task labels, and app artifact versions. App delay output leads with its merged
+three-band probabilities and >2-year probability; the detailed four-band view
+remains secondary. The app retains the appropriate-use restrictions and the
+dataset's CC BY-NC-SA 4.0 licence.
+
+## 14. Early-stage landmark experiment
+
+**Exploratory, CV-only; 2016/2017 not scored.** This experiment asks whether
+information available 90 days after filing improves estimates for cases that
+are still pending then. The identical 2013–2015 expanding-quarter folds
+compare five predictors: A, filing-time features; B, A plus first-listing
+timing observed by the landmark; C, B plus court/district workload recomputed
+at the landmark; and district-prior and majority-prior baselines.
+
+The pending cohort excludes cases with a valid decision on or before the
+landmark. A listing after the landmark is encoded as not yet listed, while a
+listing dated before filing remains missing. Workload features include only
+calendar months strictly before the landmark month. Last/next listing dates,
+current purpose, disposal/decision fields, delay targets and case type are
+excluded. The 2016 cohort and 2017 Q1 lockbox are neither evaluated nor scored.
+The C delay result clears the mode gate: its pooled macro-F1 improvement is
+2.7 points and it beats A in 8 of 9 folds. The app therefore offers an
+optional early-stage **delay-only** mode, with filing-time as the default.
+Disposal stays filing-time because its gain is smaller and less consistent.
+
+The 90-day pending cohort contains 53,920 of 66,655 eligible 2013–2015 filings
+(80.9%). Across the nine expanding-quarter folds, there are 43,694 pooled
+delay predictions and 38,179 disposal predictions. The delay table uses the
+app's median decoder; the CSV also contains argmax results.
+
+| Delay model | Accuracy | Macro-F1 | Within one band | Ordinal MAE | Recall <=1y | Recall 1–2y | Recall 2–3y | Recall >3y |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| A: filing time | 0.319 | 0.319 | 0.725 | 1.013 | 0.232 | 0.416 | 0.525 | 0.256 |
+| B: plus first listing | 0.347 | 0.343 | 0.752 | 0.951 | 0.312 | 0.402 | 0.485 | 0.275 |
+| C: plus landmark workload | 0.351 | 0.346 | 0.751 | 0.950 | 0.320 | 0.410 | 0.517 | 0.252 |
+| District prior | 0.264 | 0.186 | 0.741 | 1.032 | 0.219 | 0.745 | 0.033 | 0.029 |
+| Majority prior | 0.221 | 0.090 | 0.765 | 1.014 | 0.000 | 1.000 | 0.000 | 0.000 |
+
+| Disposal model | Accuracy | Macro-F1 | Recall Verdict | Recall Settled | Recall Ended early | Recall Moved elsewhere | Recall Other |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A: filing time | 0.435 | 0.387 | 0.179 | 0.315 | 0.385 | 0.610 | 0.570 |
+| B: plus first listing | 0.436 | 0.387 | 0.233 | 0.303 | 0.456 | 0.460 | 0.589 |
+| C: plus landmark workload | 0.448 | 0.398 | 0.245 | 0.297 | 0.472 | 0.477 | 0.607 |
+| District prior | 0.443 | 0.259 | 0.000 | 0.048 | 0.830 | 0.136 | 0.425 |
+| Majority prior | 0.419 | 0.118 | 0.000 | 0.000 | 1.000 | 0.000 | 0.000 |
+
+Delay C beats A by 3.2 accuracy points and 2.7 macro-F1 points; its
+macro-F1 is higher in 8 of 9 folds (B is higher in 7 of 9). C's disposal
+gain is smaller: 1.3 accuracy points and 1.1 macro-F1 points over A.
+In the app, the selected C delay model has pooled accuracy/macro-F1 of
+0.351/0.346, compared with 0.221/0.090 for the majority prior. The mode
+requires the user to confirm the case is pending at day 90 and optionally
+enter the first hearing date; the disposal prediction remains a filing-time
+estimate.
+Fold-level metrics are saved in
+`reports/landmark/landmark_90d_cv_folds.csv`; pooled scores and both delay
+decoders are in `reports/landmark/landmark_90d_cv_comparison.csv`.
 
 ## References
 

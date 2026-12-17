@@ -1,18 +1,23 @@
 # Indian Judiciary Case Analysis and Prediction Using Supervised Machine Learning: Case Delay and Disposal Category Classification
 
-The project has two independent modules over Karnataka NI Act s.138 cases from
+The project has two linked prediction tasks over Karnataka NI Act s.138 cases from
 the Development Data Lab (DDL) judicial data:
 
-1. **Case Delay Prediction** (original module, unchanged): four ordered
-   delay bands. Described in the sections below.
-2. **Case Disposal Category Prediction** (new): 15-class classification of the
-   recorded disposal category. See [Case disposal category prediction](#case-disposal-category-prediction).
+1. **Case delay:** four ordered delay bands.
+2. **Disposal outcome:** five fixed outcome groups, with 15 detailed recorded
+   labels retained as a secondary view.
 
-Both modules are shown on the single page of the Streamlit app
-(`streamlit run app\app.py`) with one shared input form and a single Predict
-button that runs both models (case type is used by the disposal model only).
+Both tasks share one eligible 2013–2016 cohort definition, one filing-time
+feature builder, expanding-quarter cross-validation, and one shared artifact
+version. The Streamlit app (`streamlit run app\app.py`) has one input form and
+one Predict button; **case type is excluded from both models**.
 Results appear in tabs: Summary, Delay band, Disposal outcome, Historical
 context, Reliability, and About & limitations.
+
+The current joint refit is an **exploratory post-lockbox change**. It is
+selected using 2013–2015 CV; 2016 is not scored because a prior attempt has
+unknown status. The January–March 2017 lockbox was already used once for the
+earlier frozen model; it is never re-scored for the changes described here.
 
 ## Project question (delay module)
 
@@ -58,6 +63,13 @@ python -m pip install -r requirements.txt
 python -m pip install -e .
 ```
 
+For notebooks, tests, and the presentation builder, install the development
+extras instead (they include `requirements.txt`):
+
+```powershell
+python -m pip install -r requirements-dev.txt
+```
+
 Run the focused project tests (no editable install needed; `pyproject.toml`
 adds `src` to the test path):
 
@@ -101,36 +113,51 @@ in [data/README.md](data/README.md).
 
 ## Launch the app
 
-With `data/ni138_karnataka.csv` available locally, prepare the disclosure-
-screened aggregate counts and train the prediction model:
+With both tracked NI s.138 CSVs available locally, prepare the disclosure-
+screened aggregate counts:
 
 ```powershell
 python scripts\prepare_phase7_artifacts.py
 ```
 
 Notebook 08 has already completed its one-time 2017 lockbox scoring. Do not
-rerun its held-out cell or run the notebook top-to-bottom again; that would
-score the reserved cohort a second time. The saved Phase 11 tables are the
-record of that evaluation. To rebuild only the app artifact from the frozen
-selection:
+rerun its held-out cell or run that notebook top-to-bottom. The joint trainer
+uses only the shared 2013–2016 cohort, chooses candidates using expanding-
+quarter CV in 2013–2015, and does not score 2016. It
+reuses an existing frozen selection and logs each fold, fit, and bootstrap
+stage with timings. The random forest has 150 trees and isotonic calibration
+fits three models per fold, so training can still take substantial time.
+Before any one-time 2016 evaluation, the trainer writes
+`reports/joint_modeling/secondary_2016_started.json`. The current CV-and-app
+run bypasses that evaluation and does not score 2016. The prior 2016 attempt
+is marked unknown in
+`reports/joint_modeling/secondary_2016_prior_attempt_unknown.json`; do not
+repeat it.
+To rebuild CV evidence without scoring 2016 or fitting app models, run
+`python scripts\train_joint_models.py --cv-only`. It writes separate
+`cv_only_*` reports and retains any frozen selection.
+To also refit both app models without scoring 2016, use
+`python scripts\train_joint_models.py --cv-and-app`. The app reports that the
+joint 2016 result is unavailable when no saved result exists.
+The 2017 Q1 lockbox labels are not used or scored by the joint trainer.
 
 ```powershell
-python scripts\train_prediction_model.py
+python scripts\train_joint_models.py
 streamlit run app\app.py
 ```
 
-The app has a **Predict delay band** form, followed by historical aggregates
-and the evaluation evidence. The aggregate views load aggregated reports, not
-case-level records. They support separate overall, district, filing-year, and
-filing-month views; district-by-period intersections are intentionally
-unavailable. Groups with fewer than 100 cases or any non-zero band cell below
-30 are suppressed.
+Both legacy training commands (`train_prediction_model.py` and
+`train_disposal_model.py`) now delegate to this joint trainer. It writes one
+`models/joint/model_metadata.json` bundle manifest only after fitting both app
+models. Historical dashboard views use aggregate reports only; they support
+separate overall, district, filing-year, and filing-month breakdowns.
+Groups with fewer than 100 cases or any non-zero band cell below 30 are
+suppressed.
 
 ## Delay-band prediction
 
-The current app model is refit by `scripts/train_prediction_model.py` from the
-frozen Phase 11 selection. It uses LightGBM on eligible 2013–2016 rows and the
-filing-time inputs in `src/delay_band/prediction.py`:
+The joint app models use the same eligible 2013–2016 rows and filing-time
+inputs in `src/shared_features.py`:
 
 - district, court (district + court number), and court designation;
 - filing month and year;
@@ -138,16 +165,23 @@ filing-time inputs in `src/delay_band/prediction.py`:
   calendar months, pending caseload, and a smoothed 1-year disposal rate
   calculated from fully observable earlier filing cohorts.
 
-Case type is excluded because s.138 complaints are often re-registered (for
+Case type is excluded from **both** tasks because s.138 complaints are often re-registered (for
 example P.C.R. to C.C.) after cognizance, which would leak post-filing
-information. The model reports the **median band** (the earliest band with at
-least 50% cumulative probability), the most likely band, the probability of a
-delay over two years, and an 80% band range. The selected most-likely decoder
-is the headline; the other decoder is also shown. Features for each filing
-exclude the filing month and every later month. The app-training script uses
+information. The app's predicted band uses **median decoding** (the first
+band where cumulative probability reaches 50%), matching the joint evaluation,
+and also shows the most likely band when it differs and an 80%
+band range. The app leads with merged three-band probabilities and the
+probability of a delay over two years. Probabilities use isotonic calibration
+fitted within training folds. Features for each filing exclude the filing month
+and every later month. The app-training script uses
 full history to build monthly activity but does not fit, tune, evaluate, or
 score on 2017 Q1 labels. User-facing probabilities and accuracy-style metrics
 are shown as percentages; saved evaluation files retain their decimal values.
+
+This app model is an exploratory post-lockbox refit. Use its merged three-band
+view and probability of taking over two years as the simple delay summary.
+The historical 2017 lockbox figures refer only to the earlier frozen model;
+they are not performance estimates for this changed app model.
 
 The earlier HistGradientBoosting app model and its 2013–2014 selection are
 retained as Phase 10 evidence in
@@ -271,103 +305,132 @@ error analysis, robustness results, and recommendation.
 
 ## Case disposal category prediction
 
-**Objective.** Predict the recorded disposal category of an NI s.138 case at
-filing time. Code: `src/disposal_category/`; scripts: `scripts/audit_disposal_dataset.py`,
-`scripts/export_ni138_disposal.py`, `scripts/train_disposal_model.py`; tests:
-`tests/test_disposal.py`. The delay code is not modified.
+The primary disposal target has five groups fixed before the new CV results:
+**Verdict**, **Settled**, **Ended early**, **Moved elsewhere**, and **Other**.
+The 15 previously modelled detailed labels are retained as a secondary app
+view. Pending/no-disposition cases are excluded from this target only. The
+case-type feature is removed: P.C.R. filings may be re-registered as C.C.
+after cognizance, and the project's prior audit found sharply different
+one-year outcome rates (80–84% for P.C.R. vs 22–29% for C.C.).
 
-**Dataset audit** ([reports/disposal/dataset_audit.md](reports/disposal/dataset_audit.md)).
-`disp_name`, `purpose_name`, `date_of_filing` and `date_of_decision` exist only in
-the intermediate DDL Parquet (`karnataka_labeled.parquet`), not in the tracked
-`data/ni138_karnataka.csv`. The NI s.138 subset has 237,027 rows, no duplicates, and
-26 columns. `disp_name` is a numeric code whose meaning changes by year: 42 codes
-decode to 33 labels via DDL `disp_name_key.csv` (join on year + code).
-`purpose_name` has 1,400 codes (526 labels) and 1,735 missing values.
+**Shared cohort and inputs.** Both tasks use eligible, valid 2013–2016 s.138
+filings and exclude mis-tagged M.V.C., G&W.C., O.S., Ex., Crl.A.,
+Crl.Misc., CR, and CMC case types (including spelling variants).
+Disposal training additionally requires a recorded outcome among the 15
+pre-specified detailed labels; pending and the 17 labels listed in the
+[dataset audit](reports/disposal/dataset_audit.md) are excluded, not merged. Both feature
+matrices are produced by `src/shared_features.py`: district, court, court
+designation, filing month/year, and month-strict district/court filing,
+decision, pending-caseload, and one-year disposal-rate history. Decision dates,
+purpose, hearing/listing dates, outcome labels, case type, and identifiers are
+never model inputs.
 
-**Target.** The decoded `disp_name` label, for eligible cases (filed with at
-least 3 years of follow-up, valid dates) with a recorded disposition. Excluded: the
-`disposition var missing` placeholder (pending cases, 99.8% without decision date)
-and 17 labels with fewer than 500 eligible rows (abated, compounded,
-plea bargaining, probation, etc.), which are dropped and **not merged**. No legally
-different categories were combined. The result is 105,845 cases and 15 classes
-([class distribution](reports/disposal/class_distribution.csv)): closed (28.1%),
-dismissed, transferred, other, compromise, referred to lok adalat, allowed,
-withdrawn, procedural, reject, convicted, acquitted, disposed-otherwise, committed,
-settled. Several (closed, other, procedural, transferred) are administrative rather
-than merits outcomes, and compromise/settled overlap in meaning.
+**Evaluation protocol.** Both models use the same expanding-quarter
+cross-validation folds within 2013–2015. Before the corrected CV run, the
+selection rule is highest mean CV macro F1 (candidate-name tie-break). For
+delay this differs from the earlier Phase 11 rule and does not guarantee
+ordinal quality; within-one-band accuracy, ordinal error, and long-delay
+PR-AUC are also reported. The evaluated and displayed delay decoder is the
+median band. 2016 was designated as a secondary,
+previously viewed test year. District-prior and majority-prior baselines are
+reported on the same folds. Primary probabilities are isotonic calibrated
+using three chronological (`TimeSeriesSplit`) internal folds within each outer
+CV training set. Reports include per-class recall,
+calibration curves, district-cluster bootstrap intervals, and paired
+delay/outcome consistency checks, including the share of Ended early/Verdict
+predictions whose delay-band predictions contradict the expected direction.
+No random split is used for headline results.
 
-**Features and cutoff.** The prediction cutoff is case filing. Inputs: district,
-court number, court type (judge position), case type, filing month and year.
-Excluded: `disp_name`, `purpose_name` (the latest stage of the case), decision and
-listing dates, `delay_days`/`band`, `cino`. The delay module treats case type as
-possibly post-filing information (cases are re-registered after cognizance), so
-the disposal model's case-type feature has that same caveat. A later cutoff (for
-example after the first hearing) is not supported: the data only has first, last
-and next listing dates and the final purpose.
+The corrected reports include [CV scores](reports/joint_modeling/cv_only_model_scores.csv),
+[selected out-of-fold scores](reports/joint_modeling/cv_only_selected_scores.csv),
+[per-class recall](reports/joint_modeling/cv_only_per_class_recall.csv),
+[calibration curves](reports/joint_modeling/cv_only_calibration_curves.csv),
+[cluster-bootstrap intervals](reports/joint_modeling/cv_only_bootstrap_intervals.csv),
+and [cross-task consistency](reports/joint_modeling/cv_only_cross_task_consistency.csv).
+The older 2010–2016 case-type model artifacts and results are historical only;
+they are not estimates for this leakage-controlled model.
 
-**Methodology.** One-hot encoding (rare categories grouped, unseen values handled),
-median/constant imputation, fixed seed 42, class weights for imbalance (SMOTE not
-used: with only a few categorical filing-time features, synthetic minority rows
-would be arbitrary combinations of categories). Untuned fixed hyperparameters for
-Decision Tree, Random Forest and LightGBM, plus a majority-class baseline. Two
-protocols: a stratified random 80/20 split, and a chronological one (fit on
-filings up to 2014, validate on 2015 to **select by macro F1**, refit up to 2015 and
-report on 2016). The saved model is the selected one refit on filings up to 2015.
+**Correction.** The previous joint CV incorrectly mapped pending and rare
+outcomes into Other; its selection and results are invalid and archived under
+`reports/joint_modeling/superseded_pending_target/`. The corrected protocol
+was fixed before re-running CV, but is post-results exploratory work, not a
+fresh independent test. Its detailed-label accuracy cannot be directly
+compared with the historical case-type model's 2016 accuracy of 0.458 because
+the target, cohort, features, and evaluation period differ.
 
-**Results** (actual values from `reports/disposal/model_comparison.csv`):
+**Candidate-set update.** The selection made with unweighted LightGBM,
+most-likely decoding, and stratified calibration folds is archived under
+`reports/joint_modeling/superseded_most_likely_selection/`. The current
+candidate set adds class-weighted LightGBM and a cumulative-ordinal model, and
+uses median decoding and chronological calibration folds.
 
-| Split | Model | Accuracy | Macro F1 | Weighted F1 |
-|---|---|---:|---:|---:|
-| Chronological 2016 | Decision Tree | 0.392 | 0.246 | 0.398 |
-| Chronological 2016 | Random Forest | 0.442 | 0.271 | 0.435 |
-| Chronological 2016 | **LightGBM (selected)** | 0.458 | 0.296 | 0.451 |
-| Chronological 2016 | Majority baseline | 0.347 | 0.034 | 0.179 |
-| Stratified random | Decision Tree | 0.383 | 0.332 | 0.401 |
-| Stratified random | Random Forest | 0.469 | 0.393 | 0.472 |
-| Stratified random | LightGBM | 0.485 | 0.413 | 0.492 |
-| Stratified random | Majority baseline | 0.281 | 0.029 | 0.123 |
+**Corrected exploratory CV:** pooled five-group disposal accuracy is 0.488
+and macro F1 is 0.244, versus 0.474 and 0.254 for the district prior.
+Detailed-label accuracy is 0.279 and macro F1 is 0.146. The selected delay
+model's pooled accuracy is 0.450 and macro F1 is 0.261; its majority baseline
+accuracy is 0.457. Of cases predicted Ended early, 65.3% were predicted to
+take at most one year; Verdict and combined disagreement results are
+suppressed for small cells. These are CV results, not lockbox results.
 
-LightGBM had the best validation macro F1 (0.315 vs 0.276 and 0.255) and is
-selected. Precision, recall, confusion matrices (CSV and PNG) and per-class
-classification reports for all models are in `reports/disposal/`; the saved model,
-preprocessing, feature list, class labels, metrics, confusion matrix and training
-configuration are in `models/disposal/`.
+**Early-stage landmark experiment (exploratory, CV-only; 2016/2017 not scored).**
+The default 90-day cohort includes only cases still pending at day 90. A uses
+filing-time features, B adds whether and when the first listing occurred by
+the landmark, and C adds court/district workload recalculated from months
+strictly before the landmark month. A listing after the landmark is treated as
+not yet listed; a pre-filing listing date remains missing. The same
+expanding-quarter folds within 2013–2015 compare A/B/C with district and
+majority priors. Snapshot fields (`date_last_list`, `date_next_list`,
+`purpose_name`), outcome/decision fields, delay targets and case type are not
+features. No early-stage app mode is added unless the added information yields
+a consistent, meaningful CV gain over A. In the 90-day run, C improved delay
+median-decoding accuracy by 3.2 points and macro-F1 by 2.7 points over A;
+macro-F1 improved in 8 of 9 folds. For disposal, C improved accuracy by 1.3
+points and macro-F1 by 1.1 points. Pooled scores, per-class recall, and
+fold-level results are recorded in
+`reports/landmark/landmark_90d_cv_comparison.csv` and
+`reports/landmark/landmark_90d_cv_folds.csv`.
+The delay gain clears the gate, so the app has an optional early-stage delay
+mode; filing-time remains the default. It asks for the first hearing date and
+whether the case was still pending at day 90. Its pooled CV accuracy/macro-F1
+are 0.351/0.346, versus 0.221/0.090 for the majority prior. Disposal remains
+a filing-time estimate because its CV gain did not clear the same threshold.
 
-**Interpretation.** The model clearly beats the baseline but is weak (macro F1
-0.30). The stratified split is much more optimistic than the chronological one,
-so the chronological result is the honest estimate. Recall is reasonable for
-`closed`, `other`, `allowed`, `committed` and `procedural`, which likely
-reflect court- and period-specific recording practice, but near zero for
-`reject`, `convicted`, `dismissed` and `compromise`. Feature importance is spread over
-district, filing month, court number and year, which supports the view that the
-model learns recording patterns more than case merits. Probabilities are not
-calibrated. This module cannot be used for legal advice or to predict real outcomes.
+The interrupted joint 2016 evaluation has no saved report and its completion
+status is unknown. It has not been repeated; no 2016 score for the joint model
+is claimed. The app bundle is refit on 2013–2016 and therefore cannot be
+evaluated on that same training period as a holdout.
 
 **Reproduce.**
 
 ```powershell
 python scripts\audit_disposal_dataset.py   # needs DDL Parquet + keys_csv
 python scripts\export_ni138_disposal.py    # writes data\ni138_disposal.csv
-python scripts\train_disposal_model.py     # trains, compares, saves
+python scripts\export_first_listing.py    # writes data\ni138_first_listing.csv
+python scripts\landmark_experiment.py     # 90-day CV only; 2016/2017 not scored
+python scripts\train_joint_models.py --cv-and-app  # refits without scoring 2016
 python -m pytest
 streamlit run app\app.py
 ```
 
 The two data scripts default to `~\Downloads\ddl_justice_data\`; pass the Parquet
-and key paths as arguments to override them. `data/ni138_disposal.csv` contains
-only filing-time attributes and the decoded label.
+and key paths as arguments to override them. The joint training script freezes
+its CV selection and refuses to score 2016 a second time. It does not use
+2017 Q1 lockbox labels for fitting, evaluation, or scoring. Both legacy training commands delegate
+to the joint script. A single `models/joint/model_metadata.json` records the shared
+model version and cohort.
 
 ### Comparison of the two modules
 
 | | Delay | Disposal |
 |---|---|---|
-| Target | 4 ordered delay bands | 15 unordered disposal categories |
-| Features | district, court, designation, filing date, court activity | district, court no., court type, case type, filing month/year |
-| Main model | LightGBM | LightGBM |
-| Evaluation | 2016: accuracy 0.493 (LightGBM, secondary), macro F1 0.269 | 2016: accuracy 0.458, macro F1 0.296 |
-| Baseline | district prior: macro F1 0.170 | majority class: macro F1 0.034 |
+| Target | 4 ordered delay bands | 5 fixed groups; 15 detailed labels secondary |
+| Cohort | Shared eligible 2013–2016 cohort | Same cohort, recorded outcomes only |
+| Features | Shared district, court, designation, filing date and track-record inputs | Same shared filing-time inputs; no case type |
+| Evaluation | Expanding-quarter CV; previously viewed 2016 secondary | Same expanding-quarter CV and 2016 secondary |
+| Calibration | Isotonic within training folds | Isotonic within training folds for five primary groups |
 
-The numbers are not directly comparable (different class counts and baselines).
+This joint refit is exploratory and post-lockbox; its CV and 2016 results do
+not replace or modify the one-time 2017 lockbox results for the earlier model.
 Screenshots: delay [prediction](reports/screenshots/prediction_result.png) and
 [dashboard](reports/screenshots/dashboard_overview.png); disposal
 ![Disposal module](reports/screenshots/disposal_prediction.png)
@@ -375,9 +438,9 @@ Screenshots: delay [prediction](reports/screenshots/prediction_result.png) and
 ## Key limitations and safe use
 
 - Disposal module: weak filing-time signal, noisy and partly administrative labels,
-  the pending cases are excluded (so it only describes cases that reached a
-  recorded disposition), rare outcomes (e.g. compounded) are dropped, and recorded
-  labels depend on court practice and period.
+  pending cases and the pre-specified rare recorded labels are excluded, so it
+  only describes modeled recorded dispositions; recorded labels depend
+  on court practice and period.
 
 - The data cover cases filed in 2010–2018; the core modelling cohort is
   2013–2016. Historical performance does not establish current performance.

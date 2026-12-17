@@ -1,0 +1,6 @@
+Archived 2026-12-17. This frozen selection and its CV-only reports were produced with the
+previous candidate set (unweighted LightGBM, no cumulative-ordinal candidate), most-likely
+delay decoding, and stratified (non-chronological) isotonic calibration folds.
+They were superseded by candidate_set_version 2 (class-weighted LightGBM, cumulative-ordinal HGB,
+median decoding, chronological TimeSeriesSplit calibration). Not valid for the current models.
+2016 and the 2017 Q1 lockbox were not scored by either run.

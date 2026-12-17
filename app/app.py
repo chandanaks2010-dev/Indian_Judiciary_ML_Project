@@ -13,26 +13,35 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from delay_band.app_data import find_missing_artifacts
 from delay_band.config import BAND_LABELS
+from delay_band.landmark import LANDMARK_DAYS, predict_landmark_delay
 from delay_band.prediction import default_workload, predict_delay_band
-from disposal_category.config import DATA_PATH as DISPOSAL_DATA_PATH
-from disposal_category.config import MODELS_DIR as DISPOSAL_MODELS_DIR
-from disposal_category.config import REPORTS_DIR as DISPOSAL_REPORTS_DIR
 from disposal_category.prediction import load_artifacts as load_disposal_artifacts
 from disposal_category.prediction import predict_disposal
+from shared_features import DISPOSAL_GROUPS, DISPOSAL_GROUP_OF
 
 REPORTS_DIR = PROJECT_ROOT / "reports"
 MODELS_DIR = PROJECT_ROOT / "models"
 AGGREGATE_PATH = REPORTS_DIR / "app_safe_aggregate_counts.csv"
 METADATA_PATH = MODELS_DIR / "historical_demo_metadata.json"
-PREDICTION_MODEL_PATH = MODELS_DIR / "prediction_pipeline.joblib"
-PREDICTION_METADATA_PATH = MODELS_DIR / "prediction_metadata.json"
-PREDICTION_ACTIVITY_PATH = MODELS_DIR / "prediction_monthly_activity.csv"
+JOINT_MODELS_DIR = MODELS_DIR / "joint"
+PREDICTION_MODEL_PATH = JOINT_MODELS_DIR / "delay_pipeline.joblib"
+MODEL_METADATA_PATH = JOINT_MODELS_DIR / "model_metadata.json"
+PREDICTION_ACTIVITY_PATH = JOINT_MODELS_DIR / "monthly_activity.csv"
+LANDMARK_MODEL_PATH = JOINT_MODELS_DIR / "landmark_delay_pipeline.joblib"
+LANDMARK_SELECTION_PATH = JOINT_MODELS_DIR / "landmark_delay_selection.json"
 PHASE11_HELD_OUT_PATH = REPORTS_DIR / "phase11_held_out_metrics.csv"
 PHASE11_MERGED_METRICS_PATH = REPORTS_DIR / "phase11_merged_band_metrics.csv"
+JOINT_CV_PATH = REPORTS_DIR / "joint_modeling" / "cv_model_scores.csv"
+JOINT_CV_ONLY_PATH = REPORTS_DIR / "joint_modeling" / "cv_only_model_scores.csv"
+JOINT_SELECTED_SCORE_PATHS = (
+    REPORTS_DIR / "joint_modeling" / "cv_oof_selected_scores.csv",
+    REPORTS_DIR / "joint_modeling" / "cv_only_selected_scores.csv",
+)
+JOINT_2016_PATH = REPORTS_DIR / "joint_modeling" / "secondary_2016_scores.csv"
 
 EMPTY_MESSAGE = "Enter case details and press Predict to see results."
-NOT_PROVIDED = "(not provided)"
-MIN_CASE_TYPE_ROWS = 500
+FILING_TIME_MODE = "Filing-time"
+LANDMARK_MODE = f"Early-stage ({LANDMARK_DAYS} days after filing)"
 MODEL_NAMES = {
     "prediction_model": "Delay model (app)",
     "historical_district_prior": "District average",
@@ -83,22 +92,6 @@ FRIENDLY_NAMES = {
 ANALYSIS_NAMES = {
     "exclude_missing_decision_dates": "Excluding cases without valid decision dates",
 }
-CASE_TYPE_LABELS = {
-    "cc": "C.C. (Criminal Case: complaint accepted for trial)",
-    "pcr": "P.C.R. (Private Complaint Register: complaint filed, not yet accepted for trial)",
-    "pc": "P.C. (meaning not yet confirmed)",
-    "crlmisc": "Crl.Misc. (Criminal Miscellaneous Petition)",
-}
-DISPOSAL_GROUPS = {
-    "Verdict": ["convicted", "acquitted"],
-    "Settled out of court": ["compromise", "settled", "referred to lok adalat", "withdrawn"],
-    "Ended early": ["dismissed", "reject", "closed", "procedural"],
-    "Moved elsewhere": ["transferred", "committed"],
-    "Other / unclear": ["other", "disposed-otherwise", "allowed"],
-}
-DISPOSAL_GROUP_OF = {
-    label: group for group, labels in DISPOSAL_GROUPS.items() for label in labels
-}
 # Raw label -> (title-case name, meaning). Meanings are interpretations pending the DDL key check.
 DISPOSAL_DETAILS = {
     "acquitted": ("Acquitted", "accused found not guilty"),
@@ -132,23 +125,6 @@ BAND_COLORS = {
 }
 SIMPLE_BAND_NAMES = {"<=1y": "Up to 1 year", "1-3y": "1 to 3 years", ">3y": "Over 3 years"}
 DESIGNATION_ABBREVIATIONS = {"jmfc": "JMFC"}
-FEATURE_NAMES = {
-    "dist_code": "District",
-    "filing_month": "Filing month",
-    "court_no": "Court number",
-    "filing_year": "Filing year",
-    "judge_position": "Court designation",
-    "type_name_s": "Case type",
-}
-CASE_TYPE_HELP = (
-    "Optional. Used by the disposal model only; the delay model ignores it. The recorded "
-    "type may partly reflect how a case ended (P.C.R. cases are sometimes re-registered "
-    "as C.C.), which is not yet verified against eCourts timing."
-)
-
-
-def normalise_case_type(raw: str) -> str:
-    return re.sub(r"[.\s]", "", raw.lower())
 
 
 def designation_label(raw: str) -> str:
@@ -178,10 +154,12 @@ def friendly_table(frame: pd.DataFrame) -> pd.DataFrame:
 
 def group_disposal_probabilities(probabilities: dict) -> pd.Series:
     series = pd.Series(probabilities, dtype=float)
+    if set(series.index).issubset(DISPOSAL_GROUPS):
+        return series.reindex(DISPOSAL_GROUPS, fill_value=0.0).sort_values(ascending=False)
     grouped = series.groupby(
-        lambda label: DISPOSAL_GROUP_OF.get(label, "Other / unclear")
+        lambda label: DISPOSAL_GROUP_OF.get(label, "Other")
     ).sum()
-    return grouped.sort_values(ascending=False)
+    return grouped.reindex(DISPOSAL_GROUPS, fill_value=0.0).sort_values(ascending=False)
 
 
 def band_bar_chart(values: pd.Series, title: str, counts: pd.Series | None = None) -> alt.Chart:
@@ -283,29 +261,13 @@ def calibration_chart(points: pd.DataFrame, title: str) -> alt.Chart:
     return (ideal + observed).properties(title=title, height=300)
 
 
-@st.cache_data
-def load_case_type_labels() -> dict[str, str]:
-    """Return {canonical raw spelling: label} for case types with enough rows; spellings are merged."""
-    frame = pd.read_csv(DISPOSAL_DATA_PATH, usecols=["type_name_s"], dtype=str).dropna()
-    counts = frame["type_name_s"].str.strip().value_counts()
-    keys = counts.index.map(normalise_case_type)
-    totals = pd.Series(counts.to_numpy(), index=keys).groupby(level=0).sum()
-    labels = {}
-    for key in totals.sort_values(ascending=False).index:
-        if totals[key] < MIN_CASE_TYPE_ROWS:
-            continue
-        canonical = counts[keys == key].index[0]
-        labels[canonical] = CASE_TYPE_LABELS.get(key, canonical)
-    return labels
-
-
 def require_files(paths: list[Path]) -> None:
     missing = find_missing_artifacts(paths)
     if missing:
         st.error(
             "Required artifacts are missing. From the project root, run "
                 "`python scripts/prepare_phase7_artifacts.py` and "
-                "`python scripts/train_prediction_model.py`. Missing: "
+                "`python scripts/train_joint_models.py`. Missing: "
             + ", ".join(str(path.relative_to(PROJECT_ROOT)) for path in missing)
         )
         st.stop()
@@ -317,19 +279,31 @@ def load_csv(path: str) -> pd.DataFrame:
 
 
 @st.cache_data
-def load_metadata(path: str) -> dict:
+def _cached_metadata(path: str, modified_ns: int) -> dict:
     with Path(path).open(encoding="utf-8") as file:
         return json.load(file)
 
 
+def load_metadata(path: str) -> dict:
+    return _cached_metadata(path, Path(path).stat().st_mtime_ns)
+
+
 @st.cache_resource
-def load_model(path: str):
+def _cached_model(path: str, modified_ns: int):
     return joblib.load(path)
 
 
+def load_model(path: str):
+    return _cached_model(path, Path(path).stat().st_mtime_ns)
+
+
 @st.cache_data
-def load_prediction_counts() -> pd.DataFrame:
+def _cached_prediction_counts(modified_ns: int) -> pd.DataFrame:
     return pd.read_csv(PREDICTION_ACTIVITY_PATH, dtype={"key": str, "month": str})
+
+
+def load_prediction_counts() -> pd.DataFrame:
+    return _cached_prediction_counts(PREDICTION_ACTIVITY_PATH.stat().st_mtime_ns)
 
 
 def show_test_metrics() -> None:
@@ -446,7 +420,8 @@ def show_prediction_metrics() -> None:
             else "previously viewed held-out 2016 filings"
         )
         st.caption(
-            f"How reliable is this? On {int(model['rows']):,} {cohort_description}, "
+            f"Earlier frozen model (not the current exploratory refit): on "
+            f"{int(model['rows']):,} {cohort_description}, "
             f"the predicted band was exactly right {model['accuracy']:.0%} of the time "
             f"and within one band {model['within_one_band']:.0%} of the time "
             f"(district average: {prior['accuracy']:.0%} and {prior['within_one_band']:.0%}). "
@@ -455,138 +430,183 @@ def show_prediction_metrics() -> None:
         )
 
 
-def show_inputs(metadata: dict, case_labels: dict[str, str]) -> tuple[dict, dict] | None:
-    """Render the case inputs; returns (shared, delay) inputs only when the form is submitted."""
-    st.markdown(
-        "Estimate how long a new NI Act s.138 (cheque-dishonour) complaint is likely "
-        "to take, using only information known at filing: district, court, filing "
-        "date and recent court activity."
-    )
+def show_inputs(metadata: dict) -> tuple[dict, dict, dict] | None:
+    """Render shared case inputs and the selected prediction-time fields."""
+    st.subheader("Case details")
+    st.caption("Choose the court, prediction mode and filing date for your estimate.")
     district_names = metadata["district_names"]
     courts = metadata["courts"]
-    district_code = st.selectbox(
-        "District",
-        sorted(courts),
-        format_func=lambda code: f"{district_names.get(code, code)} ({code})",
-        key="predict_district",
-    )
+    location_col, court_col = st.columns(2)
+    with location_col:
+        district_code = st.selectbox(
+            "District",
+            sorted(courts),
+            format_func=lambda code: f"{district_names.get(code, code)} ({code})",
+            key="predict_district",
+        )
     district_courts = sorted(
         courts[district_code], key=lambda option: -option["training_cases"]
     )
-    court = st.selectbox(
-        "Court",
-        district_courts,
-        format_func=lambda option: (
-            f"{designation_label(option['judge_positions'][0])} Court {option['court_no']} "
-            f"({option['training_cases']:,} past cases)"
-        ),
-        key="predict_court",
-        help="Each court has one designation (for example JMFC), shown before its number.",
-    )
+    with court_col:
+        court = st.selectbox(
+            "Court",
+            district_courts,
+            format_func=lambda option: (
+                f"{designation_label(option['judge_positions'][0])} Court {option['court_no']} "
+                f"({option['training_cases']:,} past cases)"
+            ),
+            key="predict_court",
+            help="Each court has one designation (for example JMFC), shown before its number.",
+        )
     court_no = court["court_no"]
+    prediction_mode = st.radio(
+        "Prediction mode",
+        [FILING_TIME_MODE, LANDMARK_MODE],
+        horizontal=True,
+        key="prediction_mode",
+    )
+    filing_date = st.date_input(
+        "Filing date",
+        value=pd.Timestamp("2016-06-01").date(),
+        min_value=pd.Timestamp("2013-01-01").date(),
+        max_value=(pd.Timestamp.today() + pd.DateOffset(years=5)).date(),
+        key="predict_filing_date",
+        help="Court activity defaults update immediately when you change the date.",
+    )
+    activity = load_prediction_counts()
+    workload = default_workload(
+        activity, district_code, court_no, pd.Timestamp(filing_date)
+    )
+    activity_last_filing_month = activity.loc[
+        activity["level"].eq("overall") & activity["filings"].gt(0), "month"
+    ].max()
+    filing_date_key = pd.Timestamp(filing_date).strftime("%Y-%m-%d")
+    if pd.Timestamp(filing_date).year < 2013 or pd.Timestamp(filing_date).year > 2016:
+        st.warning(
+            "This date is outside the 2013–2016 training period. "
+            "Future activity uses the latest available historical reference."
+        )
+    first_hearing_date = None
+    pending_at_90_days = True
+    if prediction_mode == LANDMARK_MODE:
+        filing_day = pd.Timestamp(filing_date).date()
+        first_hearing_date = st.date_input(
+            "First hearing date (if already held)",
+            value=None,
+            min_value=filing_day,
+            max_value=max(pd.Timestamp.today().date(), filing_day),
+            key="landmark_first_hearing_date",
+            help="A hearing after day 90 is treated as not yet listed at the landmark.",
+        )
+        pending_at_90_days = st.checkbox(
+            f"Case still pending at {LANDMARK_DAYS} days",
+            value=True,
+            key="landmark_pending_at_90_days",
+        )
+        if not pending_at_90_days:
+            st.warning("The early-stage model applies only when the case was still pending at day 90.")
+            st.session_state.pop("prediction", None)
     with st.form("predict_form", border=True):
+        st.markdown("**Court activity**")
+        st.caption(
+            (
+                "Early-stage mode recalculates workload at day 90; filing-time "
+                "activity overrides below are ignored."
+                if prediction_mode == LANDMARK_MODE
+                else f"Activity defaults use the filing date shown above "
+                f"({pd.Timestamp(filing_date):%d %b %Y})."
+            )
+        )
         left, right = st.columns(2)
         with left:
-            filing_date = st.date_input(
-                "Filing date",
-                value=pd.Timestamp("2016-06-01").date(),
-                min_value=pd.Timestamp("2013-01-01").date(),
-                max_value=(pd.Timestamp.today() + pd.DateOffset(years=5)).date(),
-                key="predict_filing_date",
-                help="Court activity defaults update when you press Predict.",
-            )
-            case_type = st.selectbox(
-                "Case type (optional)",
-                [NOT_PROVIDED, *case_labels],
-                format_func=lambda raw: (
-                    "Not provided or not listed" if raw == NOT_PROVIDED else case_labels[raw]
-                ),
-                key="predict_case_type",
-                help=CASE_TYPE_HELP,
-            )
-        workload = default_workload(
-            load_prediction_counts(), district_code, court_no, pd.Timestamp(filing_date)
-        )
-        with right:
             district_load = st.number_input(
                 "s.138 filings in this district in the previous 12 months",
                 min_value=0,
                 value=int(workload["district_filings_prev_12m"]),
                 step=50,
                 help="Pre-filled from the historical count for this district before the filing date.",
-                key=f"district_load_{district_code}",
+                key=f"district_load_{district_code}_{filing_date_key}",
+                disabled=prediction_mode == LANDMARK_MODE,
             )
+        with right:
             court_load = st.number_input(
                 "s.138 filings in this court in the previous 12 months",
                 min_value=0,
                 value=int(workload["court_filings_prev_12m"]),
                 step=10,
                 help="Pre-filled from the historical count for this court before the filing date.",
-                key=f"court_load_{district_code}_{court_no}",
+                key=f"court_load_{district_code}_{court_no}_{filing_date_key}",
+                disabled=prediction_mode == LANDMARK_MODE,
             )
-            with st.expander("Advanced: court activity"):
-                st.caption(
-                    "Pre-filled from the historical record before the filing date. "
-                    "Edit a value only if you know the current figure."
-                )
-                district_decisions = st.number_input(
-                    "District decisions in previous 12 months",
-                    min_value=0,
-                    value=int(workload["district_decisions_prev_12m"]),
-                    step=25,
-                    help="Cases decided in this district in the 12 months before filing.",
-                    key=f"district_decisions_{district_code}",
-                )
-                court_decisions = st.number_input(
-                    "Court decisions in previous 12 months",
-                    min_value=0,
-                    value=int(workload["court_decisions_prev_12m"]),
-                    step=10,
-                    help="Cases decided in this court in the 12 months before filing.",
-                    key=f"court_decisions_{district_code}_{court_no}",
-                )
-                district_pending = st.number_input(
-                    "District pending s.138 cases at filing",
-                    min_value=0,
-                    value=int(workload["district_pending_at_filing"]),
-                    step=50,
-                    help="Cases still pending in this district when this one was filed.",
-                    key=f"district_pending_{district_code}",
-                )
-                court_pending = st.number_input(
-                    "Court pending s.138 cases at filing",
-                    min_value=0,
-                    value=int(workload["court_pending_at_filing"]),
-                    step=10,
-                    help="Cases still pending in this court when this one was filed.",
-                    key=f"court_pending_{district_code}_{court_no}",
-                )
-                district_rate_pct = st.number_input(
-                    "District 1-year disposal rate (%)",
-                    min_value=0.0,
-                    max_value=100.0,
-                    value=float(workload["district_1y_disposal_rate"]) * 100,
-                    step=1.0,
-                    help="Share of recent filings in this district decided within one year.",
-                    key=f"district_rate_pct_{district_code}",
-                )
-                court_rate_pct = st.number_input(
-                    "Court 1-year disposal rate (%)",
-                    min_value=0.0,
-                    max_value=100.0,
-                    value=float(workload["court_1y_disposal_rate"]) * 100,
-                    step=1.0,
-                    help="Share of recent filings in this court decided within one year.",
-                    key=f"court_rate_pct_{district_code}_{court_no}",
-                )
-            if not workload["from_history"]:
-                st.caption(
-                    "Court activity defaults come from the latest available reference month "
-                    f"(filings available through {metadata['activity_last_filing_month']}); "
-                    "court numbers or designations may have changed since then, so "
-                    "the selected court's counts can be stale. Enter current numbers "
-                    "if you know them."
-                )
+        with st.expander("Advanced: court activity"):
+            st.caption(
+                "Pre-filled from the historical record before the filing date. "
+                "Edit a value only if you know the current figure."
+            )
+            district_decisions = st.number_input(
+                "District decisions in previous 12 months",
+                min_value=0,
+                value=int(workload["district_decisions_prev_12m"]),
+                step=25,
+                help="Cases decided in this district in the 12 months before filing.",
+                key=f"district_decisions_{district_code}_{filing_date_key}",
+                disabled=prediction_mode == LANDMARK_MODE,
+            )
+            court_decisions = st.number_input(
+                "Court decisions in previous 12 months",
+                min_value=0,
+                value=int(workload["court_decisions_prev_12m"]),
+                step=10,
+                help="Cases decided in this court in the 12 months before filing.",
+                key=f"court_decisions_{district_code}_{court_no}_{filing_date_key}",
+                disabled=prediction_mode == LANDMARK_MODE,
+            )
+            district_pending = st.number_input(
+                "District pending s.138 cases at filing",
+                min_value=0,
+                value=int(workload["district_pending_at_filing"]),
+                step=50,
+                help="Cases still pending in this district when this one was filed.",
+                key=f"district_pending_{district_code}_{filing_date_key}",
+                disabled=prediction_mode == LANDMARK_MODE,
+            )
+            court_pending = st.number_input(
+                "Court pending s.138 cases at filing",
+                min_value=0,
+                value=int(workload["court_pending_at_filing"]),
+                step=10,
+                help="Cases still pending in this court when this one was filed.",
+                key=f"court_pending_{district_code}_{court_no}_{filing_date_key}",
+                disabled=prediction_mode == LANDMARK_MODE,
+            )
+            district_rate_pct = st.number_input(
+                "District 1-year disposal rate (%)",
+                min_value=0.0,
+                max_value=100.0,
+                value=float(workload["district_1y_disposal_rate"]) * 100,
+                step=1.0,
+                help="Share of recent filings in this district decided within one year.",
+                key=f"district_rate_pct_{district_code}_{filing_date_key}",
+                disabled=prediction_mode == LANDMARK_MODE,
+            )
+            court_rate_pct = st.number_input(
+                "Court 1-year disposal rate (%)",
+                min_value=0.0,
+                max_value=100.0,
+                value=float(workload["court_1y_disposal_rate"]) * 100,
+                step=1.0,
+                help="Share of recent filings in this court decided within one year.",
+                key=f"court_rate_pct_{district_code}_{court_no}_{filing_date_key}",
+                disabled=prediction_mode == LANDMARK_MODE,
+            )
+        if not workload["from_history"] and prediction_mode == FILING_TIME_MODE:
+            st.caption(
+                "Court activity defaults come from the latest available reference month "
+                f"(filings available through {activity_last_filing_month}); "
+                "court numbers or designations may have changed since then, so "
+                "the selected court's counts can be stale. Enter current numbers "
+                "if you know them."
+            )
         submitted = st.form_submit_button("Predict", type="primary")
 
     previous = st.session_state.get("prediction")
@@ -602,7 +622,6 @@ def show_inputs(metadata: dict, case_labels: dict[str, str]) -> tuple[dict, dict
         "dist_code": district_code,
         "court_no": court_no,
         "judge_position": court["judge_positions"][0],
-        "type_name_s": None if case_type == NOT_PROVIDED else case_type,
         "date_of_filing": pd.Timestamp(filing_date),
     }
     delay_inputs = {
@@ -610,30 +629,42 @@ def show_inputs(metadata: dict, case_labels: dict[str, str]) -> tuple[dict, dict
         "court_no": court_no,
         "judge_position": court["judge_positions"][0],
         "filing_date": pd.Timestamp(filing_date),
-        "district_filings_prev_12m": district_load,
-        "court_filings_prev_12m": court_load,
-        "district_decisions_prev_12m": district_decisions,
-        "court_decisions_prev_12m": court_decisions,
-        "district_pending_at_filing": district_pending,
-        "court_pending_at_filing": court_pending,
-        "district_1y_disposal_rate": district_rate_pct / 100,
-        "court_1y_disposal_rate": court_rate_pct / 100,
     }
-    return shared_inputs, delay_inputs
+    if prediction_mode == FILING_TIME_MODE:
+        delay_inputs.update(
+            {
+                "district_filings_prev_12m": district_load,
+                "court_filings_prev_12m": court_load,
+                "district_decisions_prev_12m": district_decisions,
+                "court_decisions_prev_12m": court_decisions,
+                "district_pending_at_filing": district_pending,
+                "court_pending_at_filing": court_pending,
+                "district_1y_disposal_rate": district_rate_pct / 100,
+                "court_1y_disposal_rate": court_rate_pct / 100,
+            }
+        )
+    mode_inputs = {
+        "mode": prediction_mode,
+        "first_hearing_date": first_hearing_date,
+        "pending_at_90_days": pending_at_90_days,
+    }
+    return shared_inputs, delay_inputs, mode_inputs
 
 
 def show_delay_tab(metadata: dict, result: dict, delay_inputs: dict) -> None:
     district_code = delay_inputs["dist_code"]
     filing_date = delay_inputs["filing_date"]
     low, high = result["likely_range"]
-    selected_decoding = metadata.get("selected_decoding", "median")
+    merged = result["merged_band_probabilities"]["3-band"].iloc[0]
     columns = st.columns(2)
     columns[0].metric(
-        "Predicted delay band", BAND_PLAIN_NAMES.get(result["selected_band"], result["selected_band"])
+        "Predicted delay band",
+        BAND_PLAIN_NAMES.get(result["selected_band"], result["selected_band"]),
     )
     columns[1].metric(
         "Chance of taking over 2 years", f"{result['long_delay_probability']:.0%}"
     )
+    st.bar_chart(merged.rename(index=SIMPLE_BAND_NAMES), y_label="Probability")
     low_name = BAND_PLAIN_NAMES.get(low, low)
     high_name = BAND_PLAIN_NAMES.get(high, high)
     st.markdown(
@@ -649,29 +680,22 @@ def show_delay_tab(metadata: dict, result: dict, delay_inputs: dict) -> None:
         prior_title = "Statewide average (2013–16)"
     else:
         prior_title = f"{district_name} average (2013–16)"
-    model_probability = pd.Series(result["probabilities"], dtype=float)
-    district_probability = pd.Series(prior_values, dtype=float)
-    left, right = st.columns(2)
-    with left:
-        st.altair_chart(
-            band_bar_chart(model_probability, "This prediction"), width="stretch"
+    with st.expander("Detailed four-band probabilities and district comparison"):
+        st.metric(
+            "Predicted detailed band",
+            BAND_PLAIN_NAMES.get(result["selected_band"], result["selected_band"]),
         )
-    with right:
-        st.altair_chart(
-            band_bar_chart(district_probability, prior_title), width="stretch"
-        )
-
-    st.markdown("**Simpler view: three bands**")
-    simple = result["merged_band_probabilities"]["3-band"].rename(columns=SIMPLE_BAND_NAMES)
-    st.dataframe(
-        simple,
-        hide_index=True,
-        width="stretch",
-        column_config={
-            name: st.column_config.NumberColumn(name, format="percent")
-            for name in SIMPLE_BAND_NAMES.values()
-        },
-    )
+        model_probability = pd.Series(result["probabilities"], dtype=float)
+        district_probability = pd.Series(prior_values, dtype=float)
+        left, right = st.columns(2)
+        with left:
+            st.altair_chart(
+                band_bar_chart(model_probability, "This prediction"), width="stretch"
+            )
+        with right:
+            st.altair_chart(
+                band_bar_chart(district_probability, prior_title), width="stretch"
+            )
     merged_metrics = load_csv(str(PHASE11_MERGED_METRICS_PATH))
     three_band = merged_metrics.loc[
         merged_metrics["cohort"].eq("lockbox_2017_q1")
@@ -679,24 +703,20 @@ def show_delay_tab(metadata: dict, result: dict, delay_inputs: dict) -> None:
     ].set_index("model")["accuracy"]
     if {"prediction_model", "majority_prior"}.issubset(three_band.index):
         st.caption(
-            f"On Jan–Mar 2017 filings the three-band view was exactly right "
+            f"Historical one-time Jan–Mar 2017 result for the earlier frozen model: the "
+            f"three-band view was exactly right "
             f"{three_band['prediction_model']:.0%} of the time; always predicting the most "
-            f"common band gave {three_band['majority_prior']:.0%}. This view does not beat "
-            "that baseline."
+            f"common band gave {three_band['majority_prior']:.0%}. This is not a score for "
+            "the exploratory post-lockbox model shown above; the lockbox was not rescored."
         )
 
     show_prediction_metrics()
-    if pd.Timestamp(filing_date).year not in metadata["training_years"]:
-        st.warning(
-            "This filing date is outside the 2013–2016 training years. Court "
-            "processes may have changed since then, so treat the estimate with "
-            "extra caution."
-        )
     with st.expander("How the predicted band is chosen"):
         rules = {
             "most_likely": "the band with the highest single probability",
             "median": "the first band where the cumulative probability reaches 50%",
         }
+        selected_decoding = metadata.get("selected_decoding", "median")
         st.markdown(
             f"The predicted band is {rules.get(selected_decoding, rules['median'])}. "
             "Probabilities are model estimates, not guarantees."
@@ -709,51 +729,55 @@ def show_delay_tab(metadata: dict, result: dict, delay_inputs: dict) -> None:
 
 
 @st.cache_resource
+def _cached_disposal_model(grouped_modified_ns: int, detail_modified_ns: int):
+    return load_disposal_artifacts(models_dir=JOINT_MODELS_DIR)
+
+
 def load_disposal_model():
-    return load_disposal_artifacts()
+    return _cached_disposal_model(
+        (JOINT_MODELS_DIR / "disposal_pipeline.joblib").stat().st_mtime_ns,
+        (JOINT_MODELS_DIR / "disposal_detail_pipeline.joblib").stat().st_mtime_ns,
+    )
 
 
 def _disposal_artifacts() -> tuple[dict, dict]:
-    required = [
-        DISPOSAL_MODELS_DIR / "disposal_pipeline.joblib",
-        DISPOSAL_MODELS_DIR / "evaluation_metrics.json",
-        DISPOSAL_REPORTS_DIR / "model_comparison.csv",
-        DISPOSAL_DATA_PATH,
-    ]
-    missing = [path.name for path in required if not path.exists()]
-    if missing:
-        st.error(
-            f"Missing disposal artifacts: {', '.join(missing)}. Run "
-            "scripts/export_ni138_disposal.py and scripts/train_disposal_model.py."
-        )
+    if not JOINT_CV_PATH.exists() and not JOINT_CV_ONLY_PATH.exists():
+        st.error("Missing joint CV results. Run the joint trainer to generate them.")
         st.stop()
-    metrics = json.loads((DISPOSAL_MODELS_DIR / "evaluation_metrics.json").read_text())
-    return load_disposal_model(), metrics
+    metadata = load_metadata(str(MODEL_METADATA_PATH))
+    if metadata.get("version") != 1 or metadata.get("model_bundle") != "joint-filing-time-models":
+        st.error("The shared model metadata version is unsupported. Retrain both models together.")
+        st.stop()
+    if metadata.get("target_protocol_version") != 2:
+        st.error("The saved bundle uses an invalid disposal target. Retrain both models together with --cv-and-app.")
+        st.stop()
+    return load_disposal_model(), metadata
 
 
-def show_disposal_tab(result: dict, artifacts: dict, metrics: dict) -> None:
-    probabilities = pd.Series(result["probabilities"], dtype=float)
+def show_disposal_tab(result: dict, metadata: dict) -> None:
     groups = group_disposal_probabilities(result["probabilities"])
     top_group = groups.index[0]
     st.subheader(f"Most likely outcome: {top_group} ({groups.iloc[0]:.0%})")
     st.caption(
-        f"For comparison, always predicting the most common category is right "
-        f"{metrics['baseline_accuracy']:.0%} of the time; the model's accuracy on the 2016 "
-        f"holdout is {metrics['accuracy']:.0%}."
+        "Five pre-specified outcome groups. This is an exploratory post-lockbox model; "
+        "its probabilities use isotonic calibration on internal training folds. The 2017 lockbox "
+        "was not used or rescored."
     )
     st.altair_chart(group_bar_chart(groups), width="stretch")
     with st.expander("All 15 detailed categories"):
+        detail_probabilities = result["detail_probabilities"]
         details = pd.DataFrame(
             [
                 {
                     "Category": DISPOSAL_DETAILS.get(label, (label.title(), ""))[0],
-                    "Group": DISPOSAL_GROUP_OF.get(label, "Other / unclear"),
+                    "Group": DISPOSAL_GROUP_OF.get(label, "Other"),
                     "Meaning": DISPOSAL_DETAILS.get(label, ("", ""))[1],
                     "Probability": probability,
                 }
-                for label, probability in probabilities.items()
+                for label, probability in detail_probabilities.items()
             ]
         )
+        details = details.sort_values("Probability", ascending=False)
         st.dataframe(
             details,
             hide_index=True,
@@ -763,91 +787,116 @@ def show_disposal_tab(result: dict, artifacts: dict, metrics: dict) -> None:
             },
         )
         st.caption(
-            "Category meanings are interpretations of the raw court labels and are not yet "
-            "checked against the DDL key."
+            "Detailed categories are a secondary view. Their meanings are "
+            "interpretations of the raw court labels and have not been verified against the DDL key."
         )
-    st.markdown(
-        "**Model confidence:** the most likely single category is "
-        f"**{DISPOSAL_DETAILS.get(result['predicted_class'], (result['predicted_class'],))[0]}** "
-        f"({result['confidence']:.0%}). The model's held-out macro F1 is only "
-        f"{metrics['macro_f1']:.2f}, so treat this as a weak signal. Probabilities come from "
-        f"{artifacts['config']['selected_model_name']} trained with class weights, so they "
-        "are not calibrated frequencies."
+    st.caption(
+        f"Selected with expanding-quarter CV macro F1 ({metadata['disposal']['selected_candidate']}); "
+        "historical aggregate evaluation is shown in Reliability."
     )
 
 
-def show_disposal_evaluation() -> None:
-    artifacts, metrics = _disposal_artifacts()
+def show_disposal_evaluation(metadata: dict) -> None:
     st.subheader("Disposal model")
     st.warning(
-        f"Reliability: on the 2016 chronological holdout the selected model reaches accuracy "
-        f"{metrics['accuracy']:.1%} and macro F1 {metrics['macro_f1']:.2f} "
-        f"(majority-class baseline: {metrics['baseline_accuracy']:.1%} / {metrics['baseline_macro_f1']:.2f}). "
-        "It beats the baseline but is not reliable enough to inform decisions about individual cases."
+        "Exploratory post-lockbox change, selected using expanding-quarter CV only. "
+        "2016 is a previously viewed secondary test year, not a fresh lockbox; no 2017 Q1 "
+        "labels were used or rescored."
     )
     with st.expander("Disposal model evaluation details"):
-        comparison = load_csv(str(DISPOSAL_REPORTS_DIR / "model_comparison.csv"))
-        split_names = {
-            "stratified_random": "Random 80/20 split",
-            "validation_2015": "Validation (2015)",
-            "chronological_test_2016": "Holdout (2016)",
-        }
-        table = comparison[["split", "model", "rows", "accuracy", "macro_precision", "macro_recall",
-                            "macro_f1", "weighted_f1"]].copy()
-        table["split"] = table["split"].map(split_names)
+        cv_path = JOINT_CV_PATH if JOINT_CV_PATH.exists() else JOINT_CV_ONLY_PATH
+        comparison = load_csv(str(cv_path))
+        comparison = comparison.loc[comparison["target"].eq("disposal")]
+        summary = (
+            comparison.groupby("candidate", as_index=False)
+            .agg(mean_macro_f1=("macro_f1", "mean"), mean_accuracy=("accuracy", "mean"))
+            .sort_values("mean_macro_f1", ascending=False)
+        )
+        summary["selected"] = summary["candidate"].eq(metadata["disposal"]["selected_candidate"])
         st.dataframe(
-            table,
+            summary,
             hide_index=True,
             width="stretch",
             column_config={
-                "split": "Evaluation", "model": "Model", "rows": st.column_config.NumberColumn("Cases"),
-                "accuracy": st.column_config.NumberColumn("Accuracy", format="percent"),
-                "macro_precision": st.column_config.NumberColumn("Macro precision", format="percent"),
-                "macro_recall": st.column_config.NumberColumn("Macro recall", format="percent"),
-                "macro_f1": st.column_config.NumberColumn("Macro F1", format="percent"),
-                "weighted_f1": st.column_config.NumberColumn("Weighted F1", format="percent"),
+                "candidate": "Candidate",
+                "mean_macro_f1": st.column_config.NumberColumn("Mean CV macro F1", format="percent"),
+                "mean_accuracy": st.column_config.NumberColumn("Mean CV accuracy", format="percent"),
+                "selected": "Selected",
             },
         )
         st.caption(
-            "Selection used macro F1 on 2015 validation. The 2016 holdout is the primary result; "
-            "the random split is more optimistic because outcome labelling shifts over time."
+            f"Fixed selection rule: {metadata['disposal']['selection_rule']}. "
+            "Every fold is chronological and expands its training window."
         )
-        selected = artifacts["config"]["selected_model"]
-        confusion_path = DISPOSAL_REPORTS_DIR / f"confusion_chronological_test_2016_{selected}.png"
-        if confusion_path.exists():
-            st.image(str(confusion_path), caption="Confusion matrix, 2016 holdout (row-normalised)")
-        importance_path = DISPOSAL_REPORTS_DIR / "feature_importance.csv"
-        if importance_path.exists():
-            importance = load_csv(str(importance_path))
-            importance["Feature"] = importance["feature"].map(FEATURE_NAMES).fillna(importance["feature"])
-            chart = (
-                alt.Chart(importance)
-                .mark_bar(color="#009E73")
-                .encode(
-                    y=alt.Y("Feature:N", sort="-x", title=None),
-                    x=alt.X("importance:Q", axis=alt.Axis(format="%"), title="Share of total importance"),
-                    tooltip=[alt.Tooltip("Feature:N"), alt.Tooltip("importance:Q", format=".1%")],
-                )
-                .properties(title="Feature importance (selected model)", height=220)
+        st.markdown("**Previously viewed 2016 secondary test**")
+        if JOINT_2016_PATH.exists():
+            scores_2016 = load_csv(str(JOINT_2016_PATH))
+            scores_2016 = scores_2016.loc[
+                scores_2016["task"].eq("disposal")
+                & scores_2016["split"].eq("secondary_2016")
+            ].rename(columns={"candidate": "Model"})
+            st.dataframe(
+                scores_2016[["Model", "rows", "accuracy", "macro_f1"]],
+                hide_index=True,
+                width="stretch",
+                column_config={
+                    "rows": st.column_config.NumberColumn("Cases"),
+                    "accuracy": st.column_config.NumberColumn("Accuracy", format="percent"),
+                    "macro_f1": st.column_config.NumberColumn("Macro F1", format="percent"),
+                },
             )
-            st.altair_chart(chart, width="stretch")
+            recalls = load_csv(str(REPORTS_DIR / "joint_modeling" / "per_class_recall.csv"))
+            recalls = recalls.loc[
+                recalls["task"].eq("disposal")
+                & recalls["split"].eq("secondary_2016")
+                & recalls["candidate"].eq("selected_model")
+            ]
+            st.dataframe(recalls[["label", "recall"]], hide_index=True, width="stretch")
+        else:
+            st.info("No joint 2016 result is available. The interrupted run requires review; it has not been rescored.")
         st.markdown(
-            "**Target:** decoded DDL `disp_name` (year-specific codes decoded with the DDL key) for "
-            "cases filed 2010–2016 with a recorded disposition; labels with fewer than 500 rows were "
-            "dropped, and no categories were merged. Some categories (e.g. closed, other, procedural) "
-            "are administrative rather than final merits outcomes."
+            "**Primary target:** five fixed groups (Verdict, Settled, Ended early, "
+            "Moved elsewhere, Other). All 15 detailed labels remain available as a secondary view. "
+            "Pending/no-disposition cases are excluded only from the disposal target."
         )
 
 
 def main() -> None:
-    st.set_page_config(page_title="Indian Judiciary Delay Bands", page_icon="⚖️", layout="wide")
+    st.set_page_config(page_title="Indian Judiciary Delay and Disposal", page_icon="⚖️", layout="wide")
+    st.markdown(
+        """
+        <style>
+        .block-container {
+            max-width: 1120px;
+            padding-top: 2rem;
+            padding-bottom: 4rem;
+        }
+        h1 { letter-spacing: -0.035em; }
+        div[data-testid="stForm"] {
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+        }
+        div[data-testid="stTabs"] button[data-baseweb="tab"] {
+            font-weight: 600;
+        }
+        @media (max-width: 640px) {
+            .block-container { padding-top: 1rem; }
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
     require_files(
         [
             AGGREGATE_PATH,
             METADATA_PATH,
             PREDICTION_MODEL_PATH,
-            PREDICTION_METADATA_PATH,
+            MODEL_METADATA_PATH,
             PREDICTION_ACTIVITY_PATH,
+            LANDMARK_MODEL_PATH,
+            LANDMARK_SELECTION_PATH,
+            JOINT_MODELS_DIR / "disposal_pipeline.joblib",
+            JOINT_MODELS_DIR / "disposal_detail_pipeline.joblib",
             PHASE11_HELD_OUT_PATH,
             PHASE11_MERGED_METRICS_PATH,
             REPORTS_DIR / "phase5_test_metrics_with_ci.csv",
@@ -861,9 +910,11 @@ def main() -> None:
     )
     aggregate = load_csv(str(AGGREGATE_PATH))
     metadata = load_metadata(str(METADATA_PATH))
-    prediction_metadata = load_metadata(str(PREDICTION_METADATA_PATH))
-    disposal_artifacts, disposal_metrics = _disposal_artifacts()
+    landmark_selection = load_metadata(str(LANDMARK_SELECTION_PATH))
+    disposal_artifacts, model_metadata = _disposal_artifacts()
+    prediction_metadata = model_metadata["delay"]
 
+    st.caption("RESEARCH TOOL  /  KARNATAKA DISTRICT COURTS")
     st.title("⚖️ Indian Judiciary Case Delay and Disposal Prediction")
     st.caption(
         "Estimates for NI Act s.138 cheque-dishonour cases in Karnataka district courts, "
@@ -874,29 +925,57 @@ def main() -> None:
         "and planning context only, not for legal advice, case ranking, or decisions about "
         "the people involved."
     )
-    st.markdown(
-        "**How to use:** 1. Choose a district and court, then enter the filing date and case "
-        "type. 2. Change the advanced court-activity figures only if you know them. "
-        "3. Press **Predict** to see the results in the tabs below."
-    )
-
-    case_labels = load_case_type_labels()
-    submitted = show_inputs(prediction_metadata, case_labels)
+    submitted = show_inputs(prediction_metadata)
     if submitted is not None:
-        shared, delay = submitted
+        shared, delay, mode_inputs = submitted
+        activity = load_prediction_counts()
         with st.spinner("Running both models..."):
-            delay_result = predict_delay_band(
-                load_model(str(PREDICTION_MODEL_PATH)),
-                load_prediction_counts(),
-                **delay,
-                decoding=prediction_metadata.get("selected_decoding", "median"),
+            if mode_inputs["mode"] == LANDMARK_MODE:
+                filing_time_result = predict_delay_band(
+                    load_model(str(PREDICTION_MODEL_PATH)),
+                    activity,
+                    **delay,
+                    decoding=prediction_metadata.get("selected_decoding", "median"),
+                )
+                landmark_case = pd.DataFrame(
+                    [
+                        {
+                            **shared,
+                            "date_first_list": mode_inputs["first_hearing_date"],
+                        }
+                    ]
+                )
+                delay_result = predict_landmark_delay(
+                    load_model(str(LANDMARK_MODEL_PATH)),
+                    landmark_case,
+                    activity,
+                    feature_columns=tuple(landmark_selection["feature_columns"]),
+                    landmark_days=LANDMARK_DAYS,
+                    decoding="median",
+                )
+                disposal_features = filing_time_result["features"]
+            else:
+                delay_result = predict_delay_band(
+                    load_model(str(PREDICTION_MODEL_PATH)),
+                    activity,
+                    **delay,
+                    decoding=prediction_metadata.get("selected_decoding", "median"),
+                )
+                disposal_features = delay_result["features"]
+            disposal_result = predict_disposal(
+                disposal_artifacts["pipeline"],
+                disposal_features,
+                detail_pipeline=disposal_artifacts["detail_pipeline"],
             )
-            disposal_result = predict_disposal(disposal_artifacts["pipeline"], shared)
         st.session_state["prediction"] = {
             "shared": shared,
             "delay": delay,
+            "mode_inputs": mode_inputs,
             "delay_result": delay_result,
             "disposal_result": disposal_result,
+            "landmark_selection": (
+                landmark_selection if mode_inputs["mode"] == LANDMARK_MODE else None
+            ),
         }
     prediction = st.session_state.get("prediction")
 
@@ -905,16 +984,24 @@ def main() -> None:
         district_label = str(
             prediction_metadata["district_names"].get(shared["dist_code"], shared["dist_code"])
         ).title()
-        raw_type = shared["type_name_s"]
-        case_label = (
-            case_labels.get(raw_type, raw_type).split(" (")[0] if raw_type else "Not provided"
-        )
         st.markdown(
             f"**Results for:** {district_label} · {designation_label(shared['judge_position'])} "
-            f"Court {shared['court_no']} · {case_label} · "
+            f"Court {shared['court_no']} · "
             f"Filed {shared['date_of_filing']:%d %b %Y}"
         )
+        if prediction["mode_inputs"]["mode"] == LANDMARK_MODE:
+            first_hearing = prediction["mode_inputs"]["first_hearing_date"]
+            hearing_description = (
+                "No first hearing date supplied"
+                if first_hearing is None
+                else f"First hearing date supplied: {first_hearing:%d %b %Y}"
+            )
+            st.caption(
+                f"{LANDMARK_MODE}; the case was marked pending at the landmark. "
+                f"{hearing_description}."
+            )
 
+    st.subheader("Results & insights")
     tabs = st.tabs(
         ["Summary", "Delay band", "Disposal outcome", "Historical context", "Reliability",
          "About & limitations"]
@@ -926,31 +1013,82 @@ def main() -> None:
                 st.info(EMPTY_MESSAGE)
     else:
         with summary_tab:
-            show_summary_tab(prediction["delay_result"], prediction["disposal_result"])
+            show_summary_tab(
+                prediction["delay_result"],
+                prediction["disposal_result"],
+                prediction_metadata["selected_candidate"],
+                prediction["landmark_selection"],
+            )
         with delay_tab:
             show_delay_tab(prediction_metadata, prediction["delay_result"], prediction["delay"])
         with disposal_tab:
-            show_disposal_tab(prediction["disposal_result"], disposal_artifacts, disposal_metrics)
+            show_disposal_tab(prediction["disposal_result"], model_metadata)
+            if prediction["mode_inputs"]["mode"] == LANDMARK_MODE:
+                st.caption(
+                    "This disposal estimate remains filing-time; the early-stage CV gain "
+                    "was not large enough to add a landmark disposal model."
+                )
     with history_tab:
         show_history_tab(aggregate, metadata)
     with reliability_tab:
-        show_reliability_tab()
+        show_reliability_tab(model_metadata)
     with about_tab:
-        show_about_tab()
-    st.caption(
-        "Estimates only, not legal advice. Full data notes and limitations are in "
-        "About & limitations."
-    )
+        show_about_tab(model_metadata)
 
 
-def show_summary_tab(delay_result: dict, disposal_result: dict) -> None:
+def delay_cv_accuracy(selected_candidate: str) -> tuple[float, float | None] | None:
+    """Pooled out-of-fold CV accuracy of the selected delay model and the majority baseline."""
+    path = next((path for path in JOINT_SELECTED_SCORE_PATHS if path.exists()), None)
+    if path is None:
+        return None
+    scores = load_csv(str(path))
+    delay = scores.loc[
+        scores["task"].eq("delay") & scores["split"].eq("cv_oof_selected")
+    ].set_index("candidate")["accuracy"]
+    if selected_candidate not in delay.index:
+        return None
+    majority = delay.get("majority_prior")
+    return float(delay[selected_candidate]), None if majority is None else float(majority)
+
+
+def show_summary_tab(
+    delay_result: dict,
+    disposal_result: dict,
+    selected_candidate: str,
+    landmark_selection: dict | None = None,
+) -> None:
     band_name = BAND_PLAIN_NAMES.get(delay_result["selected_band"], delay_result["selected_band"])
     groups = group_disposal_probabilities(disposal_result["probabilities"])
-    st.markdown(
-        f"**Likely delay:** {band_name} · "
-        f"{delay_result['long_delay_probability']:.0%} chance of over 2 years · "
-        f"**Most likely outcome:** {groups.index[0]} ({groups.iloc[0]:.0%})"
-    )
+    delay_col, long_delay_col, outcome_col = st.columns(3)
+    with delay_col:
+        st.metric("Likely delay", band_name)
+    with long_delay_col:
+        st.metric("Chance of over 2 years", f"{delay_result['long_delay_probability']:.0%}")
+    with outcome_col:
+        st.metric("Most likely outcome", str(groups.index[0]))
+        st.caption(f"{groups.iloc[0]:.0%} probability")
+    if landmark_selection is not None:
+        selected_metrics = landmark_selection["selected_metrics"]
+        majority_metrics = landmark_selection["majority_prior_metrics"]
+        st.caption(
+            f"Early-stage reliability (pooled 2013–2015 CV, cases pending at day {LANDMARK_DAYS}): "
+            f"accuracy {selected_metrics['accuracy']:.0%} vs majority baseline "
+            f"{majority_metrics['accuracy']:.0%}; macro F1 {selected_metrics['macro_f1']:.0%} "
+            f"vs {majority_metrics['macro_f1']:.0%}. Not an individual-case guarantee."
+        )
+    else:
+        accuracy = delay_cv_accuracy(selected_candidate)
+        if accuracy is not None:
+            model_accuracy, majority_accuracy = accuracy
+            baseline = (
+                f"; always guessing the most common band was right {majority_accuracy:.0%}"
+                if majority_accuracy is not None
+                else ""
+            )
+            st.caption(
+                f"Reliability: in 2013–2015 cross-validation the delay band was exactly right "
+                f"about {model_accuracy:.0%} of the time{baseline}. Not an individual-case guarantee."
+            )
     st.caption(
         "Open the other tabs for the full probabilities. The outcome model is weak (see "
         "Reliability), so treat both results as statistical estimates."
@@ -1007,7 +1145,7 @@ def show_history_tab(aggregate: pd.DataFrame, metadata: dict) -> None:
         "Each breakdown is a separate aggregate view; combinations such as "
         "district-by-year are intentionally unavailable to reduce small-cell disclosure."
     )
-def show_reliability_tab() -> None:
+def show_reliability_tab(metadata: dict) -> None:
     st.subheader("Delay models")
     st.markdown(
         "**Prediction model** (district, court, designation, filing date, and court track record)"
@@ -1051,9 +1189,11 @@ def show_reliability_tab() -> None:
     )
     st.caption(
         "Model and decoding were selected using only expanding-quarter CV within "
-        "2013–2015. The 2016 result is secondary and was viewed before the final check. "
+        "2013–2015. Current model changes are exploratory and post-lockbox; the 2016 result "
+        "is previously viewed and secondary. "
         "The January–March 2017 result is the primary one-time test, scored after selection "
-        "was frozen. The app model is refit on eligible 2013–2016 filings after selection."
+        "was frozen for the earlier model only. The lockbox has not been rescored, and its "
+        "figures below do not evaluate the current exploratory refit."
     )
     st.markdown("**Original study** (district, filing month and year only)")
     show_test_metrics()
@@ -1061,33 +1201,40 @@ def show_reliability_tab() -> None:
         show_confusion_and_calibration()
     with st.expander("Robustness and sensitivity results"):
         show_robustness()
-    show_disposal_evaluation()
+    show_disposal_evaluation(metadata)
 
 
-def show_about_tab() -> None:
+def show_about_tab(metadata: dict) -> None:
     st.subheader("Data, assumptions, and appropriate use")
-    config = json.loads((DISPOSAL_MODELS_DIR / "training_config.json").read_text())
-    dropped = ", ".join(config["dropped_rare_labels"])
+    disposal = metadata["disposal"]
+    cohort = metadata["cohort"]
     st.markdown(
         "- **Source and licence:** Development Data Lab (DDL) public judicial data, "
         "derived from eCourts; CC BY-NC-SA 4.0 (attribution, non-commercial use, "
         "share-alike). See the project data documentation.\n"
-        "- **Delay model:** trained on 2013–2016 filings. Its inputs are district, court, "
-        "designation, filing date, and court-activity figures. It does not use case type.\n"
-        "- **Outcome model:** trained on filings from 2010–2016 that have a recorded "
-        f"disposition. Selection used {config['selection_rule']}. The saved model was "
-        f"fit on {config['saved_model_fit']}. Its percentages are shares of about "
-        f"{config['cohort_rows']:,} eligible cases. Inputs are filing-time fields only: "
-        "district, court, designation, case type, filing month and year.\n"
-        f"- **Rare outcomes:** outcome labels with fewer than {config['min_class_rows']} "
-        f"cases were dropped, not merged into other categories. Dropped labels: {dropped}.\n"
-        "- **Case types:** case types with fewer than 500 rows are hidden from the dropdown. "
-        "P.C.R. and pcr are merged. The recorded case type may partly reflect how a case "
-        "ended, so the outcome model may be relying on information not known at filing. "
-        "This is not yet verified against eCourts timing.\n"
+        f"- **Shared cohort:** {cohort['eligible_rows']:,} valid, eligible 2013–2016 "
+        "s.138 filings; mis-tagged M.V.C., G&W.C., O.S., Ex., Crl.A., Crl.Misc., CR, CMC, "
+        "and CM.C. case types are excluded. "
+        "Disposal training additionally requires a recorded outcome.\n"
+        "- **Shared filing-time inputs:** district, court, designation, filing month/year, "
+        "and court/district historical filings, decisions, pending caseload, and one-year "
+        "disposal rates. Activity counts use months strictly before filing. Case type is "
+        "excluded from both models because P.C.R. cases may be re-registered as C.C. after "
+        "cognizance.\n"
+        "- **Delay model:** refit on eligible 2013–2016 rows. The current model is an "
+        "exploratory post-lockbox change, selected using expanding-quarter CV only; "
+        "the historical 2017 Q1 result is not a score for this model.\n"
+        "- **Disposal model:** five fixed primary groups; 15 detailed labels are a "
+        f"secondary view. Selection rule: {disposal['selection_rule']}. Primary and "
+        "detailed class probabilities use isotonic calibration on three chronological "
+        "internal folds of each training set.\n"
+        "- **Evaluation:** expanding-quarter chronological CV in 2013–2015; the 2016 "
+        "result is a previously viewed secondary check. No random split is used for "
+        "headline evaluation. District-cluster bootstrap intervals, calibration, "
+        "per-class recall, and paired delay/outcome consistency are reported.\n"
         "- **Category meanings:** the plain-language category names and meanings are "
-        "interpretations of the raw court labels. They are not yet checked against the DDL "
-        "disposition key.\n"
+        "interpretations of the raw court labels and have not been independently verified "
+        "against the DDL disposition key.\n"
         "- **Labels:** a missing valid decision date is treated as pending in band 4; the "
         "29 Feb 2020 cutoff is inferred, and the s.138 flag is approximate. The full "
         "1,095-day observation window is required for eligible labels.\n"
@@ -1095,10 +1242,9 @@ def show_about_tab() -> None:
         "court-type feature, and outcomes vary across time and districts. Court number and "
         "designation are assumed to be known at filing. No complete fairness assessment is "
         "possible from available fields.\n"
-        "- **Appropriate use:** research, teaching, and indicative expected-delay estimates "
-        "with their uncertainty shown. **Not for:** legal advice, ranking or triaging cases, "
-        "resource allocation, or decisions affecting people.\n"
-        "- **Outcome model reliability:** macro F1 is about 0.30, so it is a weak signal."
+        "- **Appropriate use:** aggregate research and teaching only. **Not for:** legal "
+        "advice, individual-case prediction, case ranking, triage, resource allocation, "
+        "or decisions affecting people. Small groups are suppressed in aggregate views."
     )
 
 

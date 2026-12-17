@@ -1,0 +1,1977 @@
+{
+  "version": 1,
+  "model_bundle": "joint-filing-time-models",
+  "protocol": "exploratory post-lockbox change; no 2017 Q1 labels used or scored",
+  "selection_rule": "highest mean expanding-quarter CV macro F1; ties use candidate name",
+  "cohort": {
+    "years": [
+      2013,
+      2014,
+      2015,
+      2016
+    ],
+    "eligible_rows": 103330,
+    "mis_tagged_case_types_excluded": [
+      "M.V.C.",
+      "G&W.C.",
+      "O.S.",
+      "Ex.",
+      "Crl.A.",
+      "Crl.Misc.",
+      "CR",
+      "CMC"
+    ],
+    "features": [
+      "dist_code",
+      "court",
+      "judge_position",
+      "filing_month",
+      "filing_year",
+      "district_filings_prev_12m",
+      "court_filings_prev_12m",
+      "district_decisions_prev_12m",
+      "court_decisions_prev_12m",
+      "district_pending_at_filing",
+      "court_pending_at_filing",
+      "district_1y_disposal_rate",
+      "court_1y_disposal_rate"
+    ],
+    "feature_cutoff": "strictly before the filing month"
+  },
+  "delay": {
+    "global_prior": {
+      "1: <=1y": 0.5048872544275622,
+      "2: 1-2y": 0.19275137907674442,
+      "3: 2-3y": 0.09833543017516694,
+      "4: >3y": 0.20402593632052646
+    },
+    "district_priors": {
+      "01": {
+        "1: <=1y": 0.4597023308059534,
+        "2: 1-2y": 0.33108677337826453,
+        "3: 2-3y": 0.14771131704577367,
+        "4: >3y": 0.061499578770008424
+      },
+      "02": {
+        "1: <=1y": 0.4799766150248465,
+        "2: 1-2y": 0.15287927506577023,
+        "3: 2-3y": 0.07249342297573809,
+        "4: >3y": 0.29465068693364516
+      },
+      "05": {
+        "1: <=1y": 0.45594713656387664,
+        "2: 1-2y": 0.20870044052863437,
+        "3: 2-3y": 0.06332599118942732,
+        "4: >3y": 0.2720264317180617
+      },
+      "06": {
+        "1: <=1y": 0.39248051352590557,
+        "2: 1-2y": 0.19899128839981658,
+        "3: 2-3y": 0.05823016964695094,
+        "4: >3y": 0.35029802842732694
+      },
+      "07": {
+        "1: <=1y": 0.5341772151898734,
+        "2: 1-2y": 0.1918987341772152,
+        "3: 2-3y": 0.07037974683544304,
+        "4: >3y": 0.20354430379746835
+      },
+      "08": {
+        "1: <=1y": 0.3476764199655766,
+        "2: 1-2y": 0.32358003442340794,
+        "3: 2-3y": 0.08089500860585198,
+        "4: >3y": 0.24784853700516352
+      },
+      "09": {
+        "1: <=1y": 0.3898448519040903,
+        "2: 1-2y": 0.19830747531734838,
+        "3: 2-3y": 0.19746121297602257,
+        "4: >3y": 0.2143864598025388
+      },
+      "10": {
+        "1: <=1y": 0.5386715195632393,
+        "2: 1-2y": 0.17197452229299362,
+        "3: 2-3y": 0.08371246587807098,
+        "4: >3y": 0.20564149226569609
+      },
+      "11": {
+        "1: <=1y": 0.4803404945277665,
+        "2: 1-2y": 0.23186055938386704,
+        "3: 2-3y": 0.13903526550466153,
+        "4: >3y": 0.1487636805837049
+      },
+      "12": {
+        "1: <=1y": 0.5943906839429227,
+        "2: 1-2y": 0.1735279645727407,
+        "3: 2-3y": 0.07446285058225356,
+        "4: >3y": 0.157618500902083
+      },
+      "13": {
+        "1: <=1y": 0.5258264462809917,
+        "2: 1-2y": 0.25826446280991733,
+        "3: 2-3y": 0.08677685950413223,
+        "4: >3y": 0.12913223140495866
+      },
+      "14": {
+        "1: <=1y": 0.6105855279979545,
+        "2: 1-2y": 0.17821529020710816,
+        "3: 2-3y": 0.058041421631296344,
+        "4: >3y": 0.15315776016364102
+      },
+      "15": {
+        "1: <=1y": 0.3539138082673703,
+        "2: 1-2y": 0.1943711521547933,
+        "3: 2-3y": 0.09569041336851364,
+        "4: >3y": 0.3560246262093228
+      },
+      "16": {
+        "1: <=1y": 0.6280758968277498,
+        "2: 1-2y": 0.16454195078565076,
+        "3: 2-3y": 0.062110880521790694,
+        "4: >3y": 0.1452712718648088
+      },
+      "18": {
+        "1: <=1y": 0.32,
+        "2: 1-2y": 0.16363636363636364,
+        "3: 2-3y": 0.08848484848484849,
+        "4: >3y": 0.42787878787878786
+      },
+      "19": {
+        "1: <=1y": 0.5510860820595334,
+        "2: 1-2y": 0.15607401448109412,
+        "3: 2-3y": 0.05711987127916331,
+        "4: >3y": 0.23572003218020918
+      },
+      "20": {
+        "1: <=1y": 0.5389072553410827,
+        "2: 1-2y": 0.20749351249511216,
+        "3: 2-3y": 0.1180548149728058,
+        "4: >3y": 0.13554441719099924
+      },
+      "22": {
+        "1: <=1y": 0.4375,
+        "2: 1-2y": 0.286525974025974,
+        "3: 2-3y": 0.12743506493506493,
+        "4: >3y": 0.14853896103896103
+      },
+      "23": {
+        "1: <=1y": 0.4655015197568389,
+        "2: 1-2y": 0.16238601823708207,
+        "3: 2-3y": 0.09407294832826747,
+        "4: >3y": 0.27803951367781155
+      },
+      "24": {
+        "1: <=1y": 0.4627143922445936,
+        "2: 1-2y": 0.1935123042505593,
+        "3: 2-3y": 0.08165548098434004,
+        "4: >3y": 0.2621178225205071
+      },
+      "25": {
+        "1: <=1y": 0.49742268041237114,
+        "2: 1-2y": 0.17654639175257733,
+        "3: 2-3y": 0.07345360824742268,
+        "4: >3y": 0.25257731958762886
+      },
+      "26": {
+        "1: <=1y": 0.5240912933220625,
+        "2: 1-2y": 0.1521555367709214,
+        "3: 2-3y": 0.09615384615384616,
+        "4: >3y": 0.2275993237531699
+      },
+      "28": {
+        "1: <=1y": 0.4625425652667423,
+        "2: 1-2y": 0.15664018161180476,
+        "3: 2-3y": 0.08172531214528944,
+        "4: >3y": 0.29909194097616343
+      },
+      "29": {
+        "1: <=1y": 0.4918354016982365,
+        "2: 1-2y": 0.21881123448726322,
+        "3: 2-3y": 0.056172436316133244,
+        "4: >3y": 0.23318092749836708
+      },
+      "30": {
+        "1: <=1y": 0.2204724409448819,
+        "2: 1-2y": 0.15354330708661418,
+        "3: 2-3y": 0.14566929133858267,
+        "4: >3y": 0.48031496062992124
+      }
+    },
+    "district_names": {
+      "01": "BELAGAVI",
+      "02": "BAGALKOT",
+      "03": "VIJAYAPURA",
+      "04": "KALABURAGI",
+      "05": "BIDAR",
+      "06": "RAICHUR",
+      "07": "KOPPAL",
+      "08": "GADAG",
+      "09": "DHARWAD",
+      "10": "UTTARA KANNADA",
+      "11": "HAVERI",
+      "12": "BALLARI",
+      "13": "CHITRADURGA",
+      "14": "DAVANGERE",
+      "15": "SHIVAMOGGA",
+      "16": "UDUPI",
+      "17": "CHIKKAMAGALURU",
+      "18": "TUMAKURU",
+      "19": "KOLAR",
+      "20": "BENGALURU",
+      "21": "BENGALURU RURAL",
+      "22": "MANDYA",
+      "23": "HASSAN",
+      "24": "DAKSHINA KANNADA",
+      "25": "KODAGU",
+      "26": "MYSURU",
+      "27": "CHAMRAJNAGAR",
+      "28": "RAMANAGARAM",
+      "29": "CHIKKABALLAPUR",
+      "30": "YADGIR."
+    },
+    "minimum_group_support": 100,
+    "minimum_band_cell_support": 30,
+    "labels": [
+      "1: <=1y",
+      "2: 1-2y",
+      "3: 2-3y",
+      "4: >3y"
+    ],
+    "selected_candidate": "lightgbm",
+    "selection_rule": "highest mean expanding-quarter CV macro F1; ties use candidate name",
+    "training_years": [
+      2013,
+      2014,
+      2015,
+      2016
+    ],
+    "selected_decoding": "median",
+    "courts": {
+      "01": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 54
+        },
+        {
+          "court_no": "04",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 1588
+        },
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 22
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 1363
+        },
+        {
+          "court_no": "10",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 446
+        },
+        {
+          "court_no": "12",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 59
+        },
+        {
+          "court_no": "15",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 1
+        },
+        {
+          "court_no": "19",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 4
+        },
+        {
+          "court_no": "20",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 4
+        },
+        {
+          "court_no": "23",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 1
+        },
+        {
+          "court_no": "24",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 16
+        },
+        {
+          "court_no": "35",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 2
+        },
+        {
+          "court_no": "36",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 1
+        }
+      ],
+      "02": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 249
+        },
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 240
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 516
+        },
+        {
+          "court_no": "08",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 2
+        },
+        {
+          "court_no": "10",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 1166
+        },
+        {
+          "court_no": "11",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 151
+        },
+        {
+          "court_no": "14",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 1097
+        }
+      ],
+      "03": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 62
+        },
+        {
+          "court_no": "13",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 21
+        },
+        {
+          "court_no": "14",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 23
+        },
+        {
+          "court_no": "15",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 21
+        }
+      ],
+      "04": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 3
+        },
+        {
+          "court_no": "07",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 57
+        },
+        {
+          "court_no": "09",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 83
+        },
+        {
+          "court_no": "14",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 10
+        },
+        {
+          "court_no": "19",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 1
+        }
+      ],
+      "05": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 957
+        },
+        {
+          "court_no": "04",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 127
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 40
+        },
+        {
+          "court_no": "07",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 25
+        },
+        {
+          "court_no": "08",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 454
+        },
+        {
+          "court_no": "09",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 213
+        }
+      ],
+      "06": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 1013
+        },
+        {
+          "court_no": "04",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 765
+        },
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 247
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 68
+        },
+        {
+          "court_no": "07",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 75
+        },
+        {
+          "court_no": "08",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 2
+        },
+        {
+          "court_no": "09",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 11
+        }
+      ],
+      "07": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 982
+        },
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 27
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 438
+        },
+        {
+          "court_no": "08",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 528
+        }
+      ],
+      "08": [
+        {
+          "court_no": "04",
+          "judge_positions": [
+            "1-additional civil judge and judicial magistrate"
+          ],
+          "training_cases": 452
+        },
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "2-additional civil judge and judicial magistrate"
+          ],
+          "training_cases": 35
+        },
+        {
+          "court_no": "07",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 1
+        },
+        {
+          "court_no": "08",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 52
+        },
+        {
+          "court_no": "09",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 26
+        },
+        {
+          "court_no": "10",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 9
+        },
+        {
+          "court_no": "14",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 6
+        }
+      ],
+      "09": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 1381
+        },
+        {
+          "court_no": "04",
+          "judge_positions": [
+            "2-additional civil judge and judicial magistrate"
+          ],
+          "training_cases": 39
+        },
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 120
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 108
+        },
+        {
+          "court_no": "07",
+          "judge_positions": [
+            "principal civil judge senior division"
+          ],
+          "training_cases": 6
+        },
+        {
+          "court_no": "09",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 1075
+        },
+        {
+          "court_no": "10",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 741
+        },
+        {
+          "court_no": "11",
+          "judge_positions": [
+            "2-additional civil judge and judicial magistrate"
+          ],
+          "training_cases": 24
+        },
+        {
+          "court_no": "14",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 51
+        }
+      ],
+      "10": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 13
+        },
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "principal judicial magistrate court"
+          ],
+          "training_cases": 7
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 20
+        },
+        {
+          "court_no": "07",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 208
+        },
+        {
+          "court_no": "08",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 12
+        },
+        {
+          "court_no": "10",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 165
+        },
+        {
+          "court_no": "12",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 6
+        },
+        {
+          "court_no": "13",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 371
+        },
+        {
+          "court_no": "15",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 214
+        },
+        {
+          "court_no": "16",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 80
+        },
+        {
+          "court_no": "17",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 3
+        }
+      ],
+      "11": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 1315
+        },
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 232
+        },
+        {
+          "court_no": "07",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 2
+        },
+        {
+          "court_no": "09",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 40
+        },
+        {
+          "court_no": "10",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 282
+        },
+        {
+          "court_no": "11",
+          "judge_positions": [
+            "principal civil judge senior division"
+          ],
+          "training_cases": 78
+        },
+        {
+          "court_no": "12",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 518
+        }
+      ],
+      "12": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 261
+        },
+        {
+          "court_no": "04",
+          "judge_positions": [
+            "1-additional civil judge and judicial magistrate"
+          ],
+          "training_cases": 1067
+        },
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "2-additional civil judge and judicial magistrate"
+          ],
+          "training_cases": 645
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "3-additional civil judge and judicial magistrate"
+          ],
+          "training_cases": 112
+        },
+        {
+          "court_no": "07",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 788
+        },
+        {
+          "court_no": "10",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 285
+        },
+        {
+          "court_no": "11",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 5
+        },
+        {
+          "court_no": "12",
+          "judge_positions": [
+            "principal civil judge senior division"
+          ],
+          "training_cases": 14
+        },
+        {
+          "court_no": "13",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 2348
+        },
+        {
+          "court_no": "14",
+          "judge_positions": [
+            "additional civil judge senior division"
+          ],
+          "training_cases": 1
+        },
+        {
+          "court_no": "15",
+          "judge_positions": [
+            "additional civil judge and judicial magistrate"
+          ],
+          "training_cases": 280
+        },
+        {
+          "court_no": "17",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 19
+        },
+        {
+          "court_no": "21",
+          "judge_positions": [
+            "4-additional civil judge and judicial magistrate"
+          ],
+          "training_cases": 9
+        },
+        {
+          "court_no": "23",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 1
+        },
+        {
+          "court_no": "24",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 262
+        }
+      ],
+      "13": [
+        {
+          "court_no": "02",
+          "judge_positions": [
+            "principal civil judge senior division"
+          ],
+          "training_cases": 1
+        },
+        {
+          "court_no": "04",
+          "judge_positions": [
+            "additional civil judge and judicial magistrate"
+          ],
+          "training_cases": 144
+        },
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 197
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 200
+        },
+        {
+          "court_no": "08",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 402
+        },
+        {
+          "court_no": "10",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 24
+        }
+      ],
+      "14": [
+        {
+          "court_no": "02",
+          "judge_positions": [
+            "principal civil judge senior division"
+          ],
+          "training_cases": 1
+        },
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 1052
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 878
+        },
+        {
+          "court_no": "08",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 3
+        },
+        {
+          "court_no": "09",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 255
+        },
+        {
+          "court_no": "10",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 314
+        },
+        {
+          "court_no": "12",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 186
+        },
+        {
+          "court_no": "13",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 98
+        },
+        {
+          "court_no": "14",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 885
+        },
+        {
+          "court_no": "17",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 239
+        }
+      ],
+      "15": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 2179
+        },
+        {
+          "court_no": "04",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 2122
+        },
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 200
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 246
+        },
+        {
+          "court_no": "09",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 79
+        },
+        {
+          "court_no": "11",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 88
+        },
+        {
+          "court_no": "14",
+          "judge_positions": [
+            "principal civil judge senior division"
+          ],
+          "training_cases": 73
+        },
+        {
+          "court_no": "21",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 698
+        }
+      ],
+      "16": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 3946
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 2122
+        },
+        {
+          "court_no": "09",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 62
+        },
+        {
+          "court_no": "10",
+          "judge_positions": [
+            "additional civil judge and judicial magistrate"
+          ],
+          "training_cases": 616
+        }
+      ],
+      "17": [
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 1
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 1
+        },
+        {
+          "court_no": "08",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 3
+        },
+        {
+          "court_no": "09",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 5
+        },
+        {
+          "court_no": "12",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 10
+        }
+      ],
+      "18": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "principal civil judge junior division"
+          ],
+          "training_cases": 11
+        },
+        {
+          "court_no": "04",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 8
+        },
+        {
+          "court_no": "07",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 1
+        },
+        {
+          "court_no": "08",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 72
+        },
+        {
+          "court_no": "09",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 88
+        },
+        {
+          "court_no": "11",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 99
+        },
+        {
+          "court_no": "12",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 43
+        },
+        {
+          "court_no": "14",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 2
+        },
+        {
+          "court_no": "21",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 303
+        },
+        {
+          "court_no": "26",
+          "judge_positions": [
+            "additional civil judge and judicial magistrate"
+          ],
+          "training_cases": 198
+        }
+      ],
+      "19": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 180
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 392
+        },
+        {
+          "court_no": "07",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 1807
+        },
+        {
+          "court_no": "09",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 97
+        },
+        {
+          "court_no": "10",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 10
+        }
+      ],
+      "20": [
+        {
+          "court_no": "01",
+          "judge_positions": [
+            "small cause court"
+          ],
+          "training_cases": 7
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "small cause court"
+          ],
+          "training_cases": 828
+        },
+        {
+          "court_no": "07",
+          "judge_positions": [
+            "city civil and sessions court"
+          ],
+          "training_cases": 1
+        },
+        {
+          "court_no": "08",
+          "judge_positions": [
+            "metropolitan magistrate court"
+          ],
+          "training_cases": 27295
+        }
+      ],
+      "21": [
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 14
+        },
+        {
+          "court_no": "08",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 32
+        },
+        {
+          "court_no": "09",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 106
+        },
+        {
+          "court_no": "12",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 77
+        },
+        {
+          "court_no": "13",
+          "judge_positions": [
+            "3-additional district and sessions court"
+          ],
+          "training_cases": 1
+        }
+      ],
+      "22": [
+        {
+          "court_no": "02",
+          "judge_positions": [
+            "principal civil judge senior division"
+          ],
+          "training_cases": 81
+        },
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 83
+        },
+        {
+          "court_no": "04",
+          "judge_positions": [
+            "jmfc"
+          ],
+          "training_cases": 901
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 15
+        },
+        {
+          "court_no": "07",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 1
+        },
+        {
+          "court_no": "08",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 2
+        },
+        {
+          "court_no": "09",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 35
+        },
+        {
+          "court_no": "10",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 2
+        },
+        {
+          "court_no": "11",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 3
+        },
+        {
+          "court_no": "12",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 101
+        },
+        {
+          "court_no": "14",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 5
+        },
+        {
+          "court_no": "17",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 3
+        }
+      ],
+      "23": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 3694
+        },
+        {
+          "court_no": "04",
+          "judge_positions": [
+            "additional civil judge and judicial magistrate"
+          ],
+          "training_cases": 408
+        },
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "2-additional civil judge and judicial magistrate"
+          ],
+          "training_cases": 71
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "3-additional civil judge and judicial magistrate"
+          ],
+          "training_cases": 27
+        },
+        {
+          "court_no": "07",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 3454
+        },
+        {
+          "court_no": "08",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 79
+        },
+        {
+          "court_no": "09",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 69
+        },
+        {
+          "court_no": "10",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 656
+        },
+        {
+          "court_no": "11",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 182
+        },
+        {
+          "court_no": "12",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 2055
+        },
+        {
+          "court_no": "15",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 386
+        },
+        {
+          "court_no": "16",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 1579
+        },
+        {
+          "court_no": "17",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 67
+        },
+        {
+          "court_no": "19",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 433
+        }
+      ],
+      "24": [
+        {
+          "court_no": "01",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 8
+        },
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 639
+        },
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 392
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "principal civil judge senior division"
+          ],
+          "training_cases": 86
+        },
+        {
+          "court_no": "16",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 5
+        },
+        {
+          "court_no": "20",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 1525
+        },
+        {
+          "court_no": "21",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 1
+        },
+        {
+          "court_no": "23",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 10
+        },
+        {
+          "court_no": "27",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 16
+        }
+      ],
+      "25": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 137
+        },
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 1401
+        },
+        {
+          "court_no": "07",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 7
+        },
+        {
+          "court_no": "11",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 6
+        },
+        {
+          "court_no": "12",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 1
+        }
+      ],
+      "26": [
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 565
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "2-judicial magistrate court"
+          ],
+          "training_cases": 2
+        },
+        {
+          "court_no": "08",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 1
+        },
+        {
+          "court_no": "12",
+          "judge_positions": [
+            "civil judge junior division"
+          ],
+          "training_cases": 11
+        },
+        {
+          "court_no": "13",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 532
+        },
+        {
+          "court_no": "14",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 402
+        },
+        {
+          "court_no": "15",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 26
+        },
+        {
+          "court_no": "16",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 21
+        },
+        {
+          "court_no": "17",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 516
+        },
+        {
+          "court_no": "18",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 2078
+        },
+        {
+          "court_no": "20",
+          "judge_positions": [
+            "principal civil judge senior division"
+          ],
+          "training_cases": 234
+        },
+        {
+          "court_no": "23",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 344
+        }
+      ],
+      "27": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "principal civil judge junior division"
+          ],
+          "training_cases": 54
+        },
+        {
+          "court_no": "04",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 15
+        },
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 202
+        },
+        {
+          "court_no": "07",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 128
+        }
+      ],
+      "28": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 163
+        },
+        {
+          "court_no": "04",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 234
+        },
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 912
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 400
+        },
+        {
+          "court_no": "08",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 53
+        }
+      ],
+      "29": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 641
+        },
+        {
+          "court_no": "04",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 738
+        },
+        {
+          "court_no": "05",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 35
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 14
+        },
+        {
+          "court_no": "09",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 11
+        },
+        {
+          "court_no": "12",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 92
+        }
+      ],
+      "30": [
+        {
+          "court_no": "03",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 120
+        },
+        {
+          "court_no": "04",
+          "judge_positions": [
+            "judicial magistrate court"
+          ],
+          "training_cases": 68
+        },
+        {
+          "court_no": "06",
+          "judge_positions": [
+            "civil judge senior division"
+          ],
+          "training_cases": 55
+        },
+        {
+          "court_no": "07",
+          "judge_positions": [
+            "principal civil judge"
+          ],
+          "training_cases": 11
+        }
+      ]
+    },
+    "purpose": "Exploratory historical research only; not legal advice or individual-case ranking."
+  },
+  "disposal": {
+    "labels": [
+      "Verdict",
+      "Settled",
+      "Ended early",
+      "Moved elsewhere",
+      "Other"
+    ],
+    "detailed_labels": [
+      "acquitted",
+      "allowed",
+      "closed",
+      "committed",
+      "compromise",
+      "convicted",
+      "dismissed",
+      "disposed-otherwise",
+      "other",
+      "procedural",
+      "referred to lok adalat",
+      "reject",
+      "settled",
+      "transferred",
+      "withdrawn"
+    ],
+    "excluded_detailed_labels": [
+      "258 crpc",
+      "abated",
+      "bail refused",
+      "compounded",
+      "converted",
+      "decided",
+      "died",
+      "disposed",
+      "ex-parte",
+      "fine",
+      "judgement",
+      "partly decreed",
+      "plea bargaining",
+      "plead guilty",
+      "probation",
+      "quash",
+      "remanded"
+    ],
+    "selected_candidate": "random_forest",
+    "selection_rule": "highest mean expanding-quarter CV macro F1; ties use candidate name",
+    "training_years": [
+      2013,
+      2014,
+      2015,
+      2016
+    ],
+    "calibration": "isotonic; 3 chronological TimeSeriesSplit folds within each training set",
+    "detailed_probabilities_calibrated": true
+  },
+  "secondary_test": {
+    "year": 2016,
+    "status": "not scored in this run; prior attempt status unknown"
+  },
+  "target_protocol_version": 2,
+  "artifacts": {
+    "delay_model": "models\\joint\\delay_pipeline.joblib",
+    "disposal_model": "models\\joint\\disposal_pipeline.joblib",
+    "disposal_detail_model": "models\\joint\\disposal_detail_pipeline.joblib",
+    "activity": "models\\joint\\monthly_activity.csv"
+  },
+  "landmark_delay": {
+    "model_artifact": "models\\joint\\landmark_delay_pipeline.joblib",
+    "selection_artifact": "models\\joint\\landmark_delay_selection.json",
+    "selected_candidate": "C_plus_landmark_workload",
+    "landmark_days": 90,
+    "training_years": [
+      2013,
+      2014,
+      2015,
+      2016
+    ],
+    "training_rows": 81655,
+    "cv_validation_years": [
+      2013,
+      2014,
+      2015
+    ],
+    "cv_metrics": {
+      "accuracy": 0.3514441342060694,
+      "macro_f1": 0.3456270147878811,
+      "within_one_band": 0.7507666956561542,
+      "ordinal_mae": 0.950176225568728
+    },
+    "majority_prior_metrics": {
+      "accuracy": 0.2205565981599304,
+      "macro_f1": 0.0903508278487183,
+      "within_one_band": 0.7654140156543232,
+      "ordinal_mae": 1.0140293861857463
+    },
+    "fold_consistency": {
+      "folds": 9,
+      "minimum_wins_required": 8,
+      "accuracy_wins": 6,
+      "macro_f1_wins": 8
+    },
+    "feature_cutoff": "court activity strictly before the landmark month"
+  }
+}
