@@ -13,7 +13,7 @@ REPORTS = ROOT / "reports"
 OUTPUT = REPORTS / "presentation.pptx"
 
 
-def add_slide(presentation: Presentation, title: str, bullets: list[str]) -> None:
+def add_slide(presentation: Presentation, title: str, bullets: list[str]):
     slide = presentation.slides.add_slide(presentation.slide_layouts[1])
     slide.shapes.title.text = title
     frame = slide.placeholders[1].text_frame
@@ -24,6 +24,7 @@ def add_slide(presentation: Presentation, title: str, bullets: list[str]) -> Non
         paragraph.font.size = Pt(19)
         paragraph.font.color.rgb = RGBColor.from_string("17324D")
         paragraph.space_after = Pt(12)
+    return slide
 
 
 def main() -> None:
@@ -50,9 +51,10 @@ def main() -> None:
     deck.slide_width = Inches(13.333)
     deck.slide_height = Inches(7.5)
     add_slide(deck, "Filing-time delay and disposal prediction", [
-        "PES UX25CS635A: Karnataka NI Act s.138 historical study",
-        "Two tasks: four ordered delay bands and five nominal disposal groups",
-        "Educational and research demonstration only; never rank or triage cases",
+        "PES UX25CS635A executive demo: Karnataka NI Act s.138 historical study",
+        "Predict ordered delay bands and broad disposal outcomes before final court records are known",
+        "Two supervised tasks: four delay classes and five nominal disposal groups",
+        "Research and teaching system; not legal advice, individual prediction or case ranking",
     ])
     add_slide(deck, "Data and leakage-safe design", [
         "DDL eCourts-derived data, 2010–2018; inferred 29 February 2020 cutoff",
@@ -60,6 +62,7 @@ def main() -> None:
         "Case type, outcome, decision and snapshot fields are excluded from predictors",
         "Court and district activity uses months strictly before the filing month",
         "Court designation availability at filing remains uncertain",
+        "The cohort contains 103,330 eligible filings; recognised disposal rows require an outcome",
     ])
     add_slide(deck, "Design, baselines and selection", [
         "Expanding-quarter CV within 2013–2015; chronological calibration",
@@ -67,6 +70,7 @@ def main() -> None:
         "Disposal: Random Forest, decision tree and LightGBM; nominal decoding",
         "Both compare majority and district priors; selected by mean fold macro-F1",
         "Current joint 2016 evaluation is unavailable; do not repeat the prior attempt",
+        "Exact accuracy is reported with macro-F1, ordinal error and long-delay ranking",
     ])
     add_slide(deck, "Tuning and validation", [
         "Historical delay search: 40 configurations across four folds, with two decodings",
@@ -74,6 +78,7 @@ def main() -> None:
         "Supplementary disposal CV varies depth, minimum leaf size and tree count",
         "The post-selection disposal search is descriptive: frozen choices are unchanged",
         "Learning and validation curves are in the consolidated tuning notebook",
+        "Later periods test earlier-trained models, avoiding random-time leakage",
     ])
     add_slide(deck, "Current joint models: pooled CV only", [
         f"Delay LightGBM: accuracy {selected.loc['delay', 'accuracy']:.3f}; macro-F1 {selected.loc['delay', 'macro_f1']:.3f}",
@@ -81,6 +86,8 @@ def main() -> None:
         f"Disposal Random Forest: accuracy {selected.loc['disposal', 'accuracy']:.3f}; macro-F1 {selected.loc['disposal', 'macro_f1']:.3f}",
         f"Disposal district prior: accuracy {prior['accuracy']:.3f}; macro-F1 {prior['macro_f1']:.3f}",
         "CV predictions come from different fold fits; they are not independent test results",
+        "The majority delay prior is 45.7% accurate, versus 45.0% for LightGBM: exact accuracy alone is weak",
+        "Within-one-band accuracy is 72.5%, making ordinal distance more informative than exact delay accuracy",
     ])
     slide = deck.slides.add_slide(deck.slide_layouts[5])
     slide.shapes.title.text = "Pooled CV accuracy: models and baselines"
@@ -102,6 +109,7 @@ def main() -> None:
     chart.legend.position = XL_LEGEND_POSITION.BOTTOM
     chart.value_axis.maximum_scale = 1.0
     chart.value_axis.minimum_scale = 0.0
+    chart.value_axis.tick_labels.number_format = "0%"
     chart.plots[0].has_data_labels = True
     add_slide(deck, "Earlier model: saved 2017 lockbox only", [
         "This lockbox result belongs to the earlier Phase 11 model, not the current joint refit",
@@ -118,18 +126,30 @@ def main() -> None:
         "The landmark applies only to cases still pending at day 90",
         "Disposal remains filing-time in the app; the landmark gain did not clear its gate",
         "Old data, uncertain labels and changing court practice limit generalisation",
-    ])
-    add_slide(deck, "Recommendation and demo", [
-        "Use for research and education only, not legal advice or decisions about people",
         "Monitor missingness, class mix, calibration, per-class recall and district support",
-        "Streamlit: choose filing-time inputs and show both delay and disposal outputs",
-        "The five notebooks, technical report and checklist map the evidence to the rubric",
+    ])
+    add_slide(deck, "Streamlit app: executive demonstration", [
+        "1. Choose district, court, filing date and filing-time or 90-day prediction mode",
+        "2. Enter the district/court filing workload; default values are based on the selected filing date",
+        "3. Press Predict: Summary shows likely delay, over-two-year risk and most likely disposal group",
+        "4. Delay band shows all four probabilities; Disposal outcome shows five primary and 15 detailed categories",
+        "5. Historical context displays privacy-safe aggregate patterns; Reliability exposes metrics and limitations",
+        "Demo rule: explain probabilities as research estimates, never as a case-level legal guarantee",
+    ])
+    add_slide(deck, "Recommendation and improvement roadmap", [
+        "Current recommendation: research and education only; no legal advice or decisions about people",
+        "Immediate: score the current joint refit once on a fresh future lockbox after choices are frozen",
+        "Immediate: improve minority-class handling and verify the 15 detailed disposition labels",
+        "Immediate: expose prediction confidence or uncertainty rather than only a likely class",
+        "Medium-term: add unseen-district tests, drift monitoring and a formal model card",
+        "Advanced: consider conformal sets, survival/duration models, hierarchical district effects and interpretable explanations",
+        "Monitor missingness, class mix, calibration, per-class recall and district support",
         "Source: Development Data Lab judicial data, CC BY-NC-SA 4.0; Ash et al. (2025)",
     ])
     deck.save(OUTPUT)
     reopened = Presentation(OUTPUT)
-    if len(reopened.slides) != 9:
-        raise RuntimeError(f"Expected 9 slides, saved {len(reopened.slides)}")
+    if len(reopened.slides) != 10:
+        raise RuntimeError(f"Expected 10 slides, saved {len(reopened.slides)}")
     print(f"Saved {OUTPUT} ({len(reopened.slides)} slides)")
 
 
