@@ -207,6 +207,43 @@ def group_bar_chart(groups: pd.Series) -> alt.Chart:
     return (base.mark_bar(color="#56B4E9") + labels).properties(height=220)
 
 
+def four_band_bar_chart(probabilities: pd.Series) -> alt.Chart:
+    band_names = ["Up to 1 year", "1 to 2 years", "2 to 3 years", "Over 3 years"]
+    data = pd.DataFrame(
+        {
+            "Band": band_names,
+            "Probability": [
+                probabilities.get("1: <=1y", 0.0),
+                probabilities.get("2: 1-2y", 0.0),
+                probabilities.get("3: 2-3y", 0.0),
+                probabilities.get("4: >3y", 0.0),
+            ],
+        }
+    )
+    base = alt.Chart(data).encode(
+        y=alt.Y(
+            "Band:N",
+            sort=band_names,
+            title=None,
+            axis=alt.Axis(labelLimit=200),
+        ),
+        x=alt.X(
+            "Probability:Q",
+            scale=alt.Scale(domain=[0, 1]),
+            axis=alt.Axis(format="%", title=None),
+        ),
+        tooltip=[
+            alt.Tooltip("Band:N"),
+            alt.Tooltip("Probability:Q", format=".1%", title="Probability"),
+        ],
+    )
+    labels = base.mark_text(align="left", dx=4).encode(
+        text=alt.Text("Probability:Q", format=".0%"),
+        color=alt.value("#0072B2"),
+    )
+    return (base.mark_bar(color="#0072B2") + labels).properties(height=220)
+
+
 def confusion_chart(matrix: pd.DataFrame) -> alt.Chart:
     data = pd.DataFrame(
         [
@@ -397,37 +434,6 @@ def show_robustness() -> None:
             width="stretch",
         )
         st.caption(caption)
-
-
-def show_prediction_metrics() -> None:
-    metrics = load_csv(str(PHASE11_HELD_OUT_PATH))
-    cohort = (
-        "lockbox_2017_q1"
-        if metrics["cohort"].eq("lockbox_2017_q1").any()
-        else next(
-            (value for value in metrics["cohort"] if str(value).startswith("test_")),
-            None,
-        )
-    )
-    if cohort is None:
-        return
-    test = metrics.loc[metrics["cohort"].eq(cohort)].set_index("model")
-    if {"prediction_model", "historical_district_prior"}.issubset(test.index):
-        model, prior = test.loc["prediction_model"], test.loc["historical_district_prior"]
-        cohort_description = (
-            "January–March 2017 lockbox (scored once)"
-            if cohort == "lockbox_2017_q1"
-            else "previously viewed held-out 2016 filings"
-        )
-        st.caption(
-            f"Earlier frozen model (not the current exploratory refit): on "
-            f"{int(model['rows']):,} {cohort_description}, "
-            f"the predicted band was exactly right {model['accuracy']:.0%} of the time "
-            f"and within one band {model['within_one_band']:.0%} of the time "
-            f"(district average: {prior['accuracy']:.0%} and {prior['within_one_band']:.0%}). "
-            f"Long-delay PR-AUC was {model['long_delay_pr_auc']:.1%} vs "
-            f"{prior['long_delay_pr_auc']:.1%} for the district average."
-        )
 
 
 def show_inputs(metadata: dict) -> tuple[dict, dict, dict] | None:
@@ -652,9 +658,7 @@ def show_inputs(metadata: dict) -> tuple[dict, dict, dict] | None:
 
 
 def show_delay_tab(metadata: dict, result: dict, delay_inputs: dict) -> None:
-    district_code = delay_inputs["dist_code"]
     low, high = result["likely_range"]
-    merged = result["merged_band_probabilities"]["3-band"].iloc[0]
     columns = st.columns(2)
     columns[0].metric(
         "Predicted delay band",
@@ -663,7 +667,10 @@ def show_delay_tab(metadata: dict, result: dict, delay_inputs: dict) -> None:
     columns[1].metric(
         "Chance of taking over 2 years", f"{result['long_delay_probability']:.0%}"
     )
-    st.bar_chart(merged.rename(index=SIMPLE_BAND_NAMES), y_label="Probability")
+    st.altair_chart(
+        four_band_bar_chart(pd.Series(result["probabilities"], dtype=float)),
+        width="stretch",
+    )
     low_name = BAND_PLAIN_NAMES.get(low, low)
     high_name = BAND_PLAIN_NAMES.get(high, high)
     st.markdown(
@@ -671,45 +678,6 @@ def show_delay_tab(metadata: dict, result: dict, delay_inputs: dict) -> None:
         if low != high
         else f"About 80% of the probability falls in **{low_name}**."
     )
-
-    district_name = str(metadata["district_names"].get(district_code, district_code)).title()
-    prior_values = metadata["district_priors"].get(district_code)
-    if prior_values is None:
-        prior_values = metadata["global_prior"]
-        prior_title = "Statewide average (2013–16)"
-    else:
-        prior_title = f"{district_name} average (2013–16)"
-    with st.expander("Detailed four-band probabilities and district comparison"):
-        st.metric(
-            "Predicted detailed band",
-            BAND_PLAIN_NAMES.get(result["selected_band"], result["selected_band"]),
-        )
-        model_probability = pd.Series(result["probabilities"], dtype=float)
-        district_probability = pd.Series(prior_values, dtype=float)
-        left, right = st.columns(2)
-        with left:
-            st.altair_chart(
-                band_bar_chart(model_probability, "This prediction"), width="stretch"
-            )
-        with right:
-            st.altair_chart(
-                band_bar_chart(district_probability, prior_title), width="stretch"
-            )
-    merged_metrics = load_csv(str(PHASE11_MERGED_METRICS_PATH))
-    three_band = merged_metrics.loc[
-        merged_metrics["cohort"].eq("lockbox_2017_q1")
-        & merged_metrics["band_scheme"].eq("3-band")
-    ].set_index("model")["accuracy"]
-    if {"prediction_model", "majority_prior"}.issubset(three_band.index):
-        st.caption(
-            f"Historical one-time Jan–Mar 2017 result for the earlier frozen model: the "
-            f"three-band view was exactly right "
-            f"{three_band['prediction_model']:.0%} of the time; always predicting the most "
-            f"common band gave {three_band['majority_prior']:.0%}. This is not a score for "
-            "the exploratory post-lockbox model shown above; the lockbox was not rescored."
-        )
-
-    show_prediction_metrics()
     with st.expander("How the predicted band is chosen"):
         rules = {
             "most_likely": "the band with the highest single probability",
